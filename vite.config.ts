@@ -1,4 +1,10 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import tailwind from '@tailwindcss/vite'
-export default defineConfig({plugins:[react(),tailwind()],server:{proxy:{'/socket':{target:'ws://127.0.0.1:8787',ws:true}}}})
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwind from "@tailwindcss/vite";
+export default defineConfig({
+  plugins: [react(), tailwind()],
+  server: {
+    watch: { ignored: ["**/.test-artifacts/**", "**/*.log"] },
+    proxy: { "/socket": { target: "ws://127.0.0.1:8787", ws: true } },
+  },
+});

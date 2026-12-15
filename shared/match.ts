@@ -1,78 +1,286 @@
-import {Arena,body,controls, type Body,type Keys} from './motion'
-import R from '@dimforge/rapier3d-compat'
-export const guns=[
- {id:'soda',name:'苏打突击步枪',damage:22,interval:6,cap:30,reload:84,count:1,range:48,kick:.023},
- {id:'pop',name:'爆米花霰弹枪',damage:17,interval:43,cap:8,reload:117,count:9,range:13,kick:.083},
- {id:'comet',name:'彗星狙击枪',damage:128,interval:76,cap:5,reload:140,count:1,range:65,kick:.11}]
-export const duration=18000
-export function fresh(id:string,name:string,team:number,index=0,bot=false){return {...body([0,4,-4,12,-12][index],team?-14:14),id,name,team,bot,index,target:false,yaw:team?Math.PI:0,pitch:0,hp:100,armor:20,dead:0,k:0,d:0,a:0,slot:0,ammo:guns.map(g=>g.cap),reserve:guns.map(g=>g.cap*5),reload:0,next:0}}
-export type Player=ReturnType<typeof fresh>
-export type Shot={id:string,slot:number,from:number[],to:number[],hits:[string,number,boolean][]}
-export type Frame={tick:number,scores:number[],players:Player[],events:Shot[]}
-export class Match implements Frame{
- arena=new Arena();tick=0;scores=[0,0];players:Player[]=[];events:Shot[]=[];keys=new Map<string,Keys>();history=new Map<string,Body[]>();assist=new Map<string,Map<string,number>>();lag=new Map<string,number>()
- add(p:Player){this.players.push(p);this.keys.set(p.id,{...controls(),yaw:p.yaw});return p}
- remove(id:string){this.players=this.players.filter(p=>p.id!==id);this.keys.delete(id);this.history.delete(id);this.lag.delete(id);this.assist.delete(id);for(const a of this.assist.values())a.delete(id)}
- step(){if(this.tick>=duration)return
- this.tick++
- for(const p of this.players){const k=this.keys.get(p.id)!
- if(p.dead){if(this.tick<p.dead)continue
- Object.assign(p,fresh(p.id,p.name,p.team,p.index,p.bot),{k:p.k,d:p.d,a:p.a,target:p.target,x:p.target?p.x:[0,4,-4,12,-12][p.index],z:p.target?p.z:p.team?-14:14});this.history.delete(p.id)}
- if(p.bot&&!p.target)this.think(p,k)
- this.arena.move(p,k);p.yaw=k.yaw;p.pitch=k.pitch
- const log=this.history.get(p.id)||[];log.push({...body(p.x,p.z),y:p.y});if(log.length>12)log.shift();this.history.set(p.id,log)
- }
- // Finish movement for everyone before resolving this tick's shots.
- for(const p of this.players){
- if(p.dead)continue
- const k=this.keys.get(p.id)!
- if(k.slot!==p.slot){p.slot=k.slot;p.reload=0}
- const i=p.slot,g=guns[i];if(p.reload&&this.tick>=p.reload){const n=Math.min(g.cap-p.ammo[i],p.reserve[i]);p.ammo[i]+=n;p.reserve[i]-=n;p.reload=0}
- if((k.load||!p.ammo[i])&&!p.reload&&p.ammo[i]<g.cap&&p.reserve[i])p.reload=this.tick+g.reload
- if(k.fire&&p.next<=this.tick&&!p.reload&&p.ammo[i])this.shoot(p)
- }}
- think(p:Player,k:Keys){const dist=(q:Player)=>Math.hypot(q.x-p.x,q.z-p.z);const target=this.players.filter(q=>!q.dead&&q.team!==p.team).sort((a,b)=>dist(a)-dist(b))[0];if(!target){k.fire=false;return}
- const dx=target.x-p.x,dz=target.z-p.z,d=dist(target),t=this.tick/60+p.index
- const lane=p.index%2?3.45:-3.45,approach=Math.abs(p.z)>3&&p.z*target.z<0
- k.yaw=Math.atan2(-dx,-dz)+Math.sin(t*4)*.114;k.pitch=Math.atan2(target.y-p.y-.26,d);k.fire=d<18&&(this.tick+p.index*31)%112<26
- const x=approach?lane-p.x:dx,z=approach?-p.z:dz,a=Math.atan2(-x,-z)-k.yaw
- k.x=d<6?Math.sin(t*2):-Math.sin(a);k.z=d<6?0:-Math.cos(a);k.jump=this.tick%103===0 || (Math.abs(p.z)>5&&Math.abs(p.z)<9&&p.x*p.z<0)
- }
- shoot(p:Player){const g=guns[p.slot];p.ammo[p.slot]--;p.next=this.tick+g.interval
- const o={x:p.x,y:p.y+1.47,z:p.z};const hits=new Map<Player,number>();const event:Shot={id:p.id,slot:p.slot,from:[p.x,o.y,p.z],to:[],hits:[]}
- for(let i=0;i<g.count;i++){
- const a=p.yaw+(i?Math.sin(i*2.4)*.107:0),b=p.pitch+(i?Math.cos(i*2.4)*.107:0),dir={x:-Math.sin(a)*Math.cos(b),y:Math.sin(b),z:-Math.cos(a)*Math.cos(b)}
- const ray=new R.Ray(o,dir);let limit=this.arena.world.castRay(ray,g.range,true,R.QueryFilterFlags.EXCLUDE_SENSORS)?.timeOfImpact??g.range
- let victim:Player|undefined
- for(const q of this.players){if(q.team===p.team||q.dead)continue
- const lag=this.lag.get(p.id)??0
- const past=lag?this.history.get(q.id)?.at(-1-lag)??q:q
- for(const [height,r] of [[.43,.37],[.8,.35],[1.21,.5]]){
- const x=past.x-o.x,y=past.y+height-o.y,z=past.z-o.z,t=x*dir.x+y*dir.y+z*dir.z,disc=r*r-x*x-y*y-z*z+t*t
- if(disc>=0&&t>0&&t-Math.sqrt(disc)<limit){limit=Math.max(.001,t-Math.sqrt(disc));victim=q}
- }}
- if(i===0){const e=ray.pointAt(limit);event.to=[e.x,e.y,e.z]}
- if(victim)hits.set(victim,(hits.get(victim)||0)+g.damage)
- }
- for(const [q,dmg] of hits){const soak=Math.min(dmg,q.armor);q.armor-=soak;q.hp=Math.max(0,q.hp-dmg+soak);const contributors=this.assist.get(q.id)||new Map<string,number>();contributors.set(p.id,this.tick);this.assist.set(q.id,contributors)
- if(!q.hp){q.dead=this.tick+180;q.d++;p.k++;this.scores[p.team]++;for(const u of this.players)if(u!==p&&this.tick-(contributors.get(u.id)??-999)<300)u.a++;contributors.clear()}
- event.hits.push([q.id,dmg,!q.hp])}
- this.events.push(event)
- }
+import { Arena, body, controls, type Body, type Keys } from "./motion";
+import R from "@dimforge/rapier3d-compat";
+export const guns = [
+  {
+    id: "soda",
+    name: "苏打突击步枪",
+    damage: 22,
+    interval: 6,
+    cap: 30,
+    reload: 84,
+    count: 1,
+    range: 48,
+    kick: 0.023,
+  },
+  {
+    id: "pop",
+    name: "爆米花霰弹枪",
+    damage: 17,
+    interval: 43,
+    cap: 8,
+    reload: 117,
+    count: 9,
+    range: 13,
+    kick: 0.083,
+  },
+  {
+    id: "comet",
+    name: "彗星狙击枪",
+    damage: 128,
+    interval: 76,
+    cap: 5,
+    reload: 140,
+    count: 1,
+    range: 65,
+    kick: 0.11,
+  },
+];
+export const duration = 18000;
+export function fresh(
+  id: string,
+  name: string,
+  team: number,
+  index = 0,
+  bot = false,
+) {
+  return {
+    ...body([0, 4, -4, 12, -12][index], team ? -14 : 14),
+    id,
+    name,
+    team,
+    bot,
+    index,
+    target: false,
+    yaw: team ? Math.PI : 0,
+    pitch: 0,
+    hp: 100,
+    armor: 20,
+    dead: 0,
+    k: 0,
+    d: 0,
+    a: 0,
+    slot: 0,
+    ammo: guns.map((g) => g.cap),
+    reserve: guns.map((g) => g.cap * 5),
+    reload: 0,
+    next: 0,
+  };
+}
+export type Player = ReturnType<typeof fresh>;
+export type Shot = {
+  id: string;
+  slot: number;
+  from: number[];
+  to: number[];
+  hits: [string, number, boolean][];
+};
+export type Frame = {
+  tick: number;
+  scores: number[];
+  players: Player[];
+  events: Shot[];
+};
+export class Match implements Frame {
+  arena = new Arena();
+  tick = 0;
+  scores = [0, 0];
+  players: Player[] = [];
+  events: Shot[] = [];
+  keys = new Map<string, Keys>();
+  history = new Map<string, Body[]>();
+  assist = new Map<string, Map<string, number>>();
+  lag = new Map<string, number>();
+  add(p: Player) {
+    this.players.push(p);
+    this.keys.set(p.id, { ...controls(), yaw: p.yaw });
+    return p;
+  }
+  remove(id: string) {
+    this.players = this.players.filter((p) => p.id !== id);
+    this.keys.delete(id);
+    this.history.delete(id);
+    this.lag.delete(id);
+    this.assist.delete(id);
+    for (const a of this.assist.values()) a.delete(id);
+  }
+  step() {
+    if (this.tick >= duration) return;
+    this.tick++;
+    for (const p of this.players) {
+      const k = this.keys.get(p.id)!;
+      if (p.dead) {
+        if (this.tick < p.dead) continue;
+        Object.assign(p, fresh(p.id, p.name, p.team, p.index, p.bot), {
+          k: p.k,
+          d: p.d,
+          a: p.a,
+          target: p.target,
+          x: p.target ? p.x : [0, 4, -4, 12, -12][p.index],
+          z: p.target ? p.z : p.team ? -14 : 14,
+        });
+        this.history.delete(p.id);
+      }
+      if (p.bot && !p.target) this.think(p, k);
+      this.arena.move(p, k);
+      p.yaw = k.yaw;
+      p.pitch = k.pitch;
+      const log = this.history.get(p.id) || [];
+      log.push({ ...body(p.x, p.z), y: p.y });
+      if (log.length > 12) log.shift();
+      this.history.set(p.id, log);
+    }
+    // Finish movement for everyone before resolving this tick's shots.
+    for (const p of this.players) {
+      if (p.dead) continue;
+      const k = this.keys.get(p.id)!;
+      if (k.slot !== p.slot) {
+        p.slot = k.slot;
+        p.reload = 0;
+      }
+      const i = p.slot,
+        g = guns[i];
+      if (p.reload && this.tick >= p.reload) {
+        const n = Math.min(g.cap - p.ammo[i], p.reserve[i]);
+        p.ammo[i] += n;
+        p.reserve[i] -= n;
+        p.reload = 0;
+      }
+      if (
+        (k.load || !p.ammo[i]) &&
+        !p.reload &&
+        p.ammo[i] < g.cap &&
+        p.reserve[i]
+      )
+        p.reload = this.tick + g.reload;
+      if (k.fire && p.next <= this.tick && !p.reload && p.ammo[i])
+        this.shoot(p);
+    }
+  }
+  think(p: Player, k: Keys) {
+    const dist = (q: Player) => Math.hypot(q.x - p.x, q.z - p.z);
+    const target = this.players
+      .filter((q) => !q.dead && q.team !== p.team)
+      .sort((a, b) => dist(a) - dist(b))[0];
+    if (!target) {
+      k.fire = false;
+      return;
+    }
+    const dx = target.x - p.x,
+      dz = target.z - p.z,
+      d = dist(target),
+      t = this.tick / 60 + p.index;
+    const lane = p.index % 2 ? 3.45 : -3.45,
+      approach = Math.abs(p.z) > 3 && p.z * target.z < 0;
+    k.yaw = Math.atan2(-dx, -dz) + Math.sin(t * 4) * 0.114;
+    k.pitch = Math.atan2(target.y - p.y - 0.26, d);
+    k.fire = d < 18 && (this.tick + p.index * 31) % 112 < 26;
+    const x = approach ? lane - p.x : dx,
+      z = approach ? -p.z : dz,
+      a = Math.atan2(-x, -z) - k.yaw;
+    k.x = d < 6 ? Math.sin(t * 2) : -Math.sin(a);
+    k.z = d < 6 ? 0 : -Math.cos(a);
+    k.jump =
+      this.tick % 103 === 0 ||
+      (Math.abs(p.z) > 5 && Math.abs(p.z) < 9 && p.x * p.z < 0);
+  }
+  shoot(p: Player) {
+    const g = guns[p.slot];
+    p.ammo[p.slot]--;
+    p.next = this.tick + g.interval;
+    const o = { x: p.x, y: p.y + 1.47, z: p.z };
+    const hits = new Map<Player, number>();
+    const event: Shot = {
+      id: p.id,
+      slot: p.slot,
+      from: [p.x, o.y, p.z],
+      to: [],
+      hits: [],
+    };
+    for (let i = 0; i < g.count; i++) {
+      const a = p.yaw + (i ? Math.sin(i * 2.4) * 0.107 : 0),
+        b = p.pitch + (i ? Math.cos(i * 2.4) * 0.107 : 0),
+        dir = {
+          x: -Math.sin(a) * Math.cos(b),
+          y: Math.sin(b),
+          z: -Math.cos(a) * Math.cos(b),
+        };
+      const ray = new R.Ray(o, dir);
+      let limit =
+        this.arena.world.castRay(
+          ray,
+          g.range,
+          true,
+          R.QueryFilterFlags.EXCLUDE_SENSORS,
+        )?.timeOfImpact ?? g.range;
+      let victim: Player | undefined;
+      for (const q of this.players) {
+        if (q.team === p.team || q.dead) continue;
+        const lag = this.lag.get(p.id) ?? 0;
+        const past = lag ? (this.history.get(q.id)?.at(-1 - lag) ?? q) : q;
+        for (const [height, r] of [
+          [0.43, 0.37],
+          [0.8, 0.35],
+          [1.21, 0.5],
+        ]) {
+          const x = past.x - o.x,
+            y = past.y + height - o.y,
+            z = past.z - o.z,
+            t = x * dir.x + y * dir.y + z * dir.z,
+            disc = r * r - x * x - y * y - z * z + t * t;
+          if (disc >= 0 && t > 0 && t - Math.sqrt(disc) < limit) {
+            limit = Math.max(0.001, t - Math.sqrt(disc));
+            victim = q;
+          }
+        }
+      }
+      if (i === 0) {
+        const e = ray.pointAt(limit);
+        event.to = [e.x, e.y, e.z];
+      }
+      if (victim) hits.set(victim, (hits.get(victim) || 0) + g.damage);
+    }
+    for (const [q, dmg] of hits) {
+      const soak = Math.min(dmg, q.armor);
+      q.armor -= soak;
+      q.hp = Math.max(0, q.hp - dmg + soak);
+      const contributors = this.assist.get(q.id) || new Map<string, number>();
+      contributors.set(p.id, this.tick);
+      this.assist.set(q.id, contributors);
+      if (!q.hp) {
+        q.dead = this.tick + 180;
+        q.d++;
+        p.k++;
+        this.scores[p.team]++;
+        for (const u of this.players)
+          if (u !== p && this.tick - (contributors.get(u.id) ?? -999) < 300)
+            u.a++;
+        contributors.clear();
+      }
+      event.hits.push([q.id, dmg, !q.hp]);
+    }
+    this.events.push(event);
+  }
 }
 
-export function solo(range=false){
- const m=new Match()
- m.add(fresh('me','玩家',0))
- if(range){
- for(const [i,x] of [0,-1.68,2].entries()){
- const target=m.add(fresh('t'+i,'练习靶 '+(i+1),1,i,true));Object.assign(target,{target:true,x,z:[8,10,5][i]})
- }
- }else{
- for(const [i,name] of ['蜜桃','薄荷','星糖','布丁','泡泡'].entries()){
- const team=i<2?0:1
- m.add(fresh('b'+i,name,team,team?i-2:i+1,true))
- }
- }
- return m
+export function solo(range = false) {
+  const m = new Match();
+  m.add(fresh("me", "玩家", 0));
+  if (range) {
+    for (const [i, x] of [0, -1.68, 2].entries()) {
+      const target = m.add(fresh("t" + i, "练习靶 " + (i + 1), 1, i, true));
+      Object.assign(target, { target: true, x, z: [8, 10, 5][i] });
+    }
+  } else {
+    for (const [i, name] of [
+      "蜜桃",
+      "薄荷",
+      "星糖",
+      "布丁",
+      "泡泡",
+    ].entries()) {
+      const team = i < 2 ? 0 : 1;
+      m.add(fresh("b" + i, name, team, team ? i - 2 : i + 1, true));
+    }
+  }
+  return m;
 }

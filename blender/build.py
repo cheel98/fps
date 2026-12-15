@@ -64,6 +64,13 @@ def ring(p,R,r,c,rot=(0,0,0),n=36):
     return mesh(b,p,c,rot,True)
 
 def save(name):
+    # Share identical geometry and materials in the exported static scene.
+    if name=='town':
+        library={}
+        for o in bpy.context.scene.objects:
+            key=(o.data.materials[0].name,tuple(tuple(round(c,5) for c in vert.co) for vert in o.data.vertices))
+            if key in library:o.data=library[key]
+            else:library[key]=o.data
     bpy.context.view_layer.update()
     bpy.ops.wm.save_as_mainfile(filepath=str(root/'blender'/(name+'.blend')),compress=True)
     result=bpy.ops.export_scene.gltf(filepath=str(out/(name+'.glb')),export_format='GLB',export_yup=True,export_texcoords=False,export_animations=False,export_extras=True)
@@ -258,3 +265,6 @@ start()
 for i in range(9):
     a=i*pi*2/9;line((0,0,0),(.22*sin(a),.22*cos(a),.12*sin(i*3)),.026,white if i%2 else gold,5)
 ball((0,0,0),.104,'fff772');save('spark')
+# Run binding last, in the isolated build process.
+import runpy
+runpy.run_path(str(root/'blender/rig.py'))

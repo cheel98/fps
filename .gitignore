@@ -4,3 +4,5 @@ dist/
 *.log
 .test-artifacts/
 .env
+deploy/tls/
+ToonStrike.zip

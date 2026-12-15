@@ -1,0 +1,16 @@
+name: toonstrike
+services:
+  game:
+    build: {context: ., target: game}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+  web:
+    build: {context: ., target: web}
+    ports: ["${HTTP_PORT:-8095}:80"]
+    depends_on:
+      game: {condition: service_healthy}
+    restart: unless-stopped

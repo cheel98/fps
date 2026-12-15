@@ -1,0 +1,6 @@
+services:
+  web:
+    ports: ["${HTTPS_PORT:-8445}:443"]
+    volumes:
+      - ./deploy/tls:/etc/nginx/tls:ro
+      - ./deploy/ssl.conf:/etc/nginx/extra/ssl.conf:ro
