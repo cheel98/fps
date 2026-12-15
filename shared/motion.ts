@@ -1,5 +1,5 @@
 import R from "@dimforge/rapier3d-compat";
-import { maps, type MapId } from "./maps";
+import { maps, shipHulls, type MapId } from "./maps";
 export const ready = R.init();
 export const dt = 1 / 60;
 export const controls = () => ({
@@ -35,14 +35,21 @@ export class Arena {
     R.ColliderDesc.capsule(0.52, 0.32).setSensor(true),
   );
   constructor(map: MapId = "town") {
-    for (const [x, z, w, d, h, y] of [...maps[map].blocks, maps[map].floor])
-      this.world.createCollider(
-        R.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(
-          x,
-          y + h / 2,
-          z,
-        ),
-      );
+    if (map === "ship") {
+      for (const points of shipHulls) {
+        const hull = R.ColliderDesc.convexHull(new Float32Array(points));
+        if (!hull) throw new Error("Invalid transport ship collision hull");
+        this.world.createCollider(hull);
+      }
+    } else
+      for (const [x, z, w, d, h, y] of [...maps[map].blocks, maps[map].floor])
+        this.world.createCollider(
+          R.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(
+            x,
+            y + h / 2,
+            z,
+          ),
+        );
     this.walker.enableAutostep(0.25, 0.25, false);
     this.walker.enableSnapToGround(0.23);
     this.world.step();

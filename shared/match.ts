@@ -1,6 +1,7 @@
 import { Arena, body, controls, eyeHeight, type Keys } from "./motion";
 import R from "@dimforge/rapier3d-compat";
 import { spawnPoint, type MapId } from "./maps";
+import { shipPath } from "./ship-nav";
 const damageScale = { head: 2, torso: 1, limb: 0.7 };
 // Local spheres relative to the feet: lateral, height, forward, radius, region.
 // Match the courier bind pose; stance scales height and yaw rotates forward.
@@ -126,6 +127,10 @@ export class Match implements Frame {
   >();
   assist = new Map<string, Map<string, number>>();
   lag = new Map<string, number>();
+  routes = new Map<
+    string,
+    { until: number; points: { x: number; z: number }[] }
+  >();
   add(p: Player) {
     this.players.push(p);
     this.keys.set(p.id, { ...controls(), yaw: p.yaw });
@@ -136,6 +141,7 @@ export class Match implements Frame {
     this.keys.delete(id);
     this.history.delete(id);
     this.lag.delete(id);
+    this.routes.delete(id);
     this.assist.delete(id);
     for (const a of this.assist.values()) a.delete(id);
   }
@@ -156,6 +162,7 @@ export class Match implements Frame {
             : spawnPoint(this.map, p.team, p.index)),
         });
         this.history.delete(p.id);
+        this.routes.delete(p.id);
       }
       if (p.bot && !p.target) this.think(p, k);
       this.arena.move(p, k);
@@ -214,6 +221,29 @@ export class Match implements Frame {
       d,
     );
     k.fire = d < 18 && (this.tick + p.index * 31) % 112 < 26;
+    if (this.map === "ship") {
+      let route = this.routes.get(p.id);
+      if (!route || route.until < this.tick) {
+        route = {
+          until: this.tick + 90,
+          points: shipPath(p.x, p.z, target.x, target.z),
+        };
+        this.routes.set(p.id, route);
+      }
+      while (
+        route.points.length &&
+        Math.hypot(route.points[0].x - p.x, route.points[0].z - p.z) < 0.23
+      )
+        route.points.shift();
+      const point = route.points[0];
+      const mx = point ? point.x - p.x : 0,
+        mz = point ? point.z - p.z : 0;
+      const length = Math.max(0.001, Math.hypot(mx, mz));
+      k.x = (mx * Math.cos(k.yaw) - mz * Math.sin(k.yaw)) / length;
+      k.z = (mx * Math.sin(k.yaw) + mz * Math.cos(k.yaw)) / length;
+      k.jump = false;
+      return;
+    }
     const x = approach ? lane - p.x : dx,
       z = approach ? -p.z : dz,
       a = Math.atan2(-x, -z) - k.yaw;
@@ -329,6 +359,7 @@ export function solo(range = false, map: MapId = "town") {
   const m = new Match(map);
   m.add(fresh("me", "玩家", 0, 0, false, map));
   if (range) {
+    if (map === "ship") Object.assign(m.players[0], { x: -7, y: 0.04, z: 32 });
     for (const [i, x] of [0, -1.68, 2].entries()) {
       const target = m.add(fresh("t" + i, "练习靶 " + (i + 1), 1, i, true));
       Object.assign(target, {
@@ -336,6 +367,8 @@ export function solo(range = false, map: MapId = "town") {
         x,
         z: (map === "ship" ? [17, 19, 14] : [8, 10, 5])[i],
       });
+      if (map === "ship")
+        Object.assign(target, { x: -7 + x, y: 0.04, z: [27, 25, 24][i] });
     }
   } else {
     for (const [i, name] of [

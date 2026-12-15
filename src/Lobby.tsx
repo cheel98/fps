@@ -85,6 +85,18 @@ export function Lobby({
             ))}
           </div>
           <small>{maps[map].description}</small>
+          {map === "ship" && (
+            <small>
+              SmileGate ·{" "}
+              <a
+                href="/assets/transport-ship/SOURCE.md"
+                target="_blank"
+                rel="noreferrer"
+              >
+                社区移植作者与资源来源
+              </a>
+            </small>
+          )}
         </div>
         <div className="tabs">
           <button

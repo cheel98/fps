@@ -1,5 +1,9 @@
 import WebSocket from "ws";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const sourceSpawns = JSON.parse(
+  readFileSync(new URL("../shared/transport-ship.json", import.meta.url)),
+).spawns;
 const sockets = [];
 async function connect(request) {
   const ws = new WebSocket(process.env.WS_URL || "ws://127.0.0.1:8790/socket");
@@ -45,7 +49,7 @@ try {
   });
   assert.equal(joined.frame.map, "ship", "joining adopts the room's map");
   const local = joined.frame.changes[joined.welcome.id];
-  assert.equal(Math.abs(local.z), 23);
+  assert.ok(Math.abs(local.z - sourceSpawns[local.team][local.index].z) < 0.1);
   joined.ws.terminate();
   await new Promise((resolve) => setTimeout(resolve, 250));
   const resumed = await connect({

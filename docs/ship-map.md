@@ -1,16 +1,22 @@
-# 远洋货轮
+# 运输船
 
-大厅「选择地图 → 远洋货轮」可进入新地图，原有糖果小镇保留。地图可用于单机 3v3、靶场、快速匹配和私人房间。
+大厅「选择地图 → 运输船」现在直接使用网络资源转换后的模型和原始贴图，替换此前程序生成的远洋货轮。保留糖果小镇。支持单机 3v3、靶场、快速匹配、私人房间、重连和再来一局。前后端更新后须重启后端。
 
-参考 CF 运输船的货轮主题和集装箱交火思路，用项目现有卡通风格重新搭建，不包含原游戏资源。40 × 56 米甲板包含中央交火线、左右绕行通道、两侧可走台阶的平台、双层货柜及红蓝出生区；外围包含船桥、海面和港口吊架。
+来源为 GameBanana 的 **CF Transport Ship** 社区移植版：<https://gamebanana.com/mods/111054>。原作者 SmileGate，移植 Riding crab snails，编译 ElysiumLeoSK。完整来源、授权声明及转换差异见 [SOURCE.md](../public/assets/transport-ship/SOURCE.md)。资源页未提供独立游戏商用许可。
 
-物理碰撞和小地图共用 `shared/maps.ts` 中的尺寸。`src/Ship.ts` 按同一组数据生成几何，按颜色合并网格；无需额外模型下载或 Blender 构建。
+- `public/assets/transport-ship/transport-ship.glb`：约 6.54 MB、22,515 三角面、54 组带贴图材质。
+- 同目录六张 JPG：资源内的天空盒。
+- `shared/transport-ship.json`：771 个 BSP 凸体碰撞、原地图出生点和小地图轮廓。
+- `shared/transport-nav.json`：根据碰撞生成的 Bot 甲板通行网格。
+- `src/Ship.ts`：通过 GLTF 加载并保留贴图，资源随项目本地提供。
 
-快速匹配按地图分房，加入已有房间时采用房间地图，重连和再来一局保持该地图。后端和前端需使用本次更新后的同一版本，更新运行中的服务后重启后端。
+原地图的主要几何、集装箱、船舱、隧道和贴图保留。小型 Source 静态灯具、时钟、排水管及可破坏玻璃实体未转换；Source 特效水面用普通水面代替，未复现 Source 灯光与动态实体。
 
-验证命令：
+重新生成资源（Python 需 numpy、Pillow，系统需可解 RAR 的 tar）：
 
-- `npm test`：出生点、挡弹、边界、台阶及整局 Bot 模拟，包括原地图回归。
-- `npm run test:ship`：本地 5173 页面上的地图选择、持久化、靶场击杀、移动及切回小镇；截图输出到 `.test-artifacts/ship-*.png`。需要 Chrome。
-- `npm run test:maps`：独立测试后端（默认 8790，或设置 `WS_URL`）上的分图匹配、加入房间、出生位置、重连和私人房间。
-- `npm run build`：TypeScript 检查和生产构建。
+```powershell
+python scripts/import_transport_ship.py
+node_modules/.bin/tsx.cmd scripts/build_ship_nav.ts
+```
+
+验证：`npm test`、`npm run test:ship`、`npm run smoke`、`npm run build`。联机专项 `npm run test:maps` 使用独立后端（默认 8790，或设置 `WS_URL`）。浏览器验证需要 Chrome，截图位于 `.test-artifacts/ship-*.png`。

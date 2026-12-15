@@ -5,7 +5,7 @@ import * as T from "three";
 import { useModel, useCourier } from "./models";
 import { Lobby } from "./Lobby";
 import { ui, lobby } from "./game";
-import { useShip } from "./Ship";
+import { useShip, useShipSky } from "./Ship";
 import { Battle } from "./Battle";
 import { Hud } from "./Hud";
 
@@ -17,6 +17,7 @@ function World({ loaded }: { loaded: () => void }) {
     active = ui((s) => s.map);
   const town = useModel("town"),
     ship = useShip(),
+    sky = useShipSky(),
     isShip = (page === "home" ? selected : active) === "ship",
     map = isShip ? ship : town,
     hero = useCourier(),
@@ -31,9 +32,15 @@ function World({ loaded }: { loaded: () => void }) {
     if (play) return;
     hero.animate("Idle", delta);
     const d = ratio < 1 ? 4 : 2.45;
-    camera.position.set(0, 1.22, 12);
+    const previewZ = isShip ? 32 : 12;
+    const previewX = isShip ? -7 : 0;
+    camera.position.set(previewX, 1.22, previewZ);
     camera.rotation.set(-0.13, 0.02 * Math.sin(t * 0.33), 0, "YXZ");
-    player.current.position.set(Math.min(1.3, ratio * 0.39), 0.012, 12 - d);
+    player.current.position.set(
+      previewX + Math.min(1.3, ratio * 0.39),
+      0.04,
+      previewZ - d,
+    );
     player.current.rotation.y = -0.61 + 0.09 * Math.sin(t * 1.5) + turn;
     player.current.scale.y = 1 + 0.009 * Math.sin(t * 3);
     const cam = camera as T.PerspectiveCamera;
@@ -42,10 +49,14 @@ function World({ loaded }: { loaded: () => void }) {
   });
   return (
     <>
-      <color attach="background" args={[isShip ? "#b7d5df" : "#61ccff"]} />
+      {isShip ? (
+        <primitive attach="background" object={sky} />
+      ) : (
+        <color attach="background" args={["#61ccff"]} />
+      )}
       <fog
         attach="fog"
-        args={isShip ? ["#b7d5df", 55, 155] : ["#ffecfa", 14, 52]}
+        args={isShip ? ["#bac8d0", 110, 220] : ["#ffecfa", 14, 52]}
       />
       <hemisphereLight args={["#fff5fc", "#ffe1f6", 1.63]} />
       <directionalLight
@@ -60,6 +71,12 @@ function World({ loaded }: { loaded: () => void }) {
         shadow-normalBias={0.024}
       />
       <primitive object={map} />
+      {isShip && (
+        <mesh rotation-x={-Math.PI / 2} position-y={-4}>
+          <planeGeometry args={[500, 500]} />
+          <meshStandardMaterial color="#3e647c" roughness={0.35} />
+        </mesh>
+      )}
       <group ref={player}>
         <primitive object={hero.model} />
         {createPortal(

@@ -4,6 +4,7 @@ import { Arena, body, controls, ready } from "../shared/motion";
 import { maps, spawnPoint } from "../shared/maps";
 import { fresh, solo } from "../shared/match";
 import R from "@dimforge/rapier3d-compat";
+import { shipPath } from "../shared/ship-nav";
 await ready;
 
 test("ship: all ten spawn points are clear and stay on the deck", () => {
@@ -24,17 +25,18 @@ test("ship: all ten spawn points are clear and stay on the deck", () => {
   }
 });
 
-test("ship: both stairways reach the raised container route without jumping", () => {
+test("ship: all source spawn positions connect through the real doorways", () => {
   const arena = new Arena("ship");
   try {
-    for (const sign of [-1, 1]) {
-      const p = body(14 * sign, 12 * sign),
-        k = controls();
-      k.z = -sign;
-      for (let t = 0; t < 110; t++) arena.move(p, k);
-      assert.ok(p.y > 2.55 && p.y < 2.65, JSON.stringify(p));
-      assert.ok(Math.abs(p.z) < 6, JSON.stringify(p));
-    }
+    for (const team of [0, 1])
+      for (let index = 0; index < 5; index++) {
+        const p = spawnPoint("ship", team, index),
+          q = spawnPoint("ship", 1 - team, 0);
+        assert.ok(
+          shipPath(p.x, p.z, q.x, q.z).length > 50,
+          `team ${team}, spawn ${index}`,
+        );
+      }
   } finally {
     arena.world.free();
   }
@@ -44,17 +46,20 @@ test("ship: containers block bullets and outer walls contain players", () => {
   const arena = new Arena("ship");
   try {
     const hit = arena.world.castRay(
-      new R.Ray({ x: 8, y: 1.5, z: 18 }, { x: 0, y: 0, z: -1 }),
+      new R.Ray({ x: 6.6363, y: 1.5, z: 40.4637 }, { x: 0, y: 0, z: -1 }),
       40,
       true,
       R.QueryFilterFlags.EXCLUDE_SENSORS,
     );
-    assert.ok(hit && Math.abs(hit.timeOfImpact - 2) < 0.01);
-    const p = body(17, 10),
+    assert.ok(
+      hit && Math.abs(hit.timeOfImpact - 5.32995) < 0.02,
+      String(hit?.timeOfImpact),
+    );
+    const p = body(9, 0),
       k = controls();
     k.x = 1;
     for (let t = 0; t < 100; t++) arena.move(p, k);
-    assert.ok(p.x < 19 && p.x > 18 && p.ground);
+    assert.ok(p.x < 12 && p.x > 9 && p.ground);
     assert.notDeepEqual(maps.ship.blocks, maps.town.blocks);
   } finally {
     arena.world.free();
@@ -77,7 +82,7 @@ test("ship: a full bot match scores and respawns on the selected map", () => {
       m.scores[0] + m.scores[1],
     );
     for (const p of m.players)
-      assert.ok(Math.abs(p.x) < 19 && Math.abs(p.z) < 27 && p.y >= -0.05);
+      assert.ok(Math.abs(p.x) < 17 && Math.abs(p.z) < 48 && p.y >= -3);
     assert.equal(m.map, "ship");
   } finally {
     m.arena.world.free();
