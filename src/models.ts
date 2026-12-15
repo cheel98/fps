@@ -1,3 +1,4 @@
+import { headScale } from "../shared/match";
 import { useGLTF } from "@react-three/drei";
 import { useMemo } from "react";
 import * as T from "three";
@@ -59,6 +60,7 @@ export function useCourier() {
   const { scene, animations } = useGLTF("/assets/mochi.glb");
   return useMemo(() => {
     const model = clone(scene),
+      head = model.getObjectByName("head")!,
       mixer = new T.AnimationMixer(model),
       colors: [T.MeshToonMaterial, T.Color, T.Color][] = [];
     model.traverse((o) => {
@@ -85,6 +87,8 @@ export function useCourier() {
         active = next;
       }
       mixer.update(delta);
+      // Every clip keys the head scale, so apply the proportion after mixing.
+      head.scale.setScalar(headScale);
     }
     return { model, animate };
   }, [scene, animations]);

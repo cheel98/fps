@@ -1,5 +1,19 @@
-import { Arena, body, controls, type Body, type Keys } from "./motion";
+import { Arena, body, controls, eyeHeight, type Keys } from "./motion";
 import R from "@dimforge/rapier3d-compat";
+export const headScale = 0.92;
+const damageScale = { head: 2, torso: 1, limb: 0.7 };
+// Local spheres relative to the feet: lateral, height, forward, radius, region.
+// The head scales around the neck joint at 0.79.
+const hitZones = [
+  [0, 0.79 + 0.37 * headScale, 0, 0.5 * headScale, "head"],
+  [0, 0.55, 0, 0.31, "torso"],
+  [-0.35, 0.62, 0.03, 0.15, "limb"],
+  [0.35, 0.62, 0.03, 0.15, "limb"],
+  [-0.36, 0.52, 0.26, 0.14, "limb"],
+  [0.36, 0.52, 0.26, 0.14, "limb"],
+  [-0.16, 0.17, 0.04, 0.18, "limb"],
+  [0.16, 0.17, 0.04, 0.18, "limb"],
+] as const;
 export const guns = [
   {
     id: "soda",
@@ -91,7 +105,10 @@ export class Match implements Frame {
   players: Player[] = [];
   events: Shot[] = [];
   keys = new Map<string, Keys>();
-  history = new Map<string, Body[]>();
+  history = new Map<
+    string,
+    Pick<Player, "x" | "y" | "z" | "yaw" | "stance">[]
+  >();
   assist = new Map<string, Map<string, number>>();
   lag = new Map<string, number>();
   add(p: Player) {
@@ -129,7 +146,7 @@ export class Match implements Frame {
       p.yaw = k.yaw;
       p.pitch = k.pitch;
       const log = this.history.get(p.id) || [];
-      log.push({ ...body(p.x, p.z), y: p.y });
+      log.push({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, stance: p.stance });
       if (log.length > 12) log.shift();
       this.history.set(p.id, log);
     }
@@ -176,7 +193,10 @@ export class Match implements Frame {
     const lane = p.index % 2 ? 3.45 : -3.45,
       approach = Math.abs(p.z) > 3 && p.z * target.z < 0;
     k.yaw = Math.atan2(-dx, -dz) + Math.sin(t * 4) * 0.114;
-    k.pitch = Math.atan2(target.y - p.y - 0.26, d);
+    k.pitch = Math.atan2(
+      target.y + 1.21 * target.stance - p.y - eyeHeight(p),
+      d,
+    );
     k.fire = d < 18 && (this.tick + p.index * 31) % 112 < 26;
     const x = approach ? lane - p.x : dx,
       z = approach ? -p.z : dz,
@@ -191,7 +211,7 @@ export class Match implements Frame {
     const g = guns[p.slot];
     p.ammo[p.slot]--;
     p.next = this.tick + g.interval;
-    const o = { x: p.x, y: p.y + 1.47, z: p.z };
+    const o = { x: p.x, y: p.y + eyeHeight(p), z: p.z };
     const hits = new Map<Player, number>();
     const event: Shot = {
       id: p.id,
@@ -226,23 +246,28 @@ export class Match implements Frame {
           R.QueryFilterFlags.EXCLUDE_SENSORS,
         )?.timeOfImpact ?? g.range;
       let victim: Player | undefined;
+      let multiplier = 1;
       for (const q of this.players) {
         if (q.team === p.team || q.dead) continue;
         const lag = this.lag.get(p.id) ?? 0;
         const past = lag ? (this.history.get(q.id)?.at(-1 - lag) ?? q) : q;
-        for (const [height, r] of [
-          [0.43, 0.37],
-          [0.8, 0.35],
-          [1.21, 0.5],
-        ]) {
-          const x = past.x - o.x,
-            y = past.y + height - o.y,
-            z = past.z - o.z,
-            t = x * dir.x + y * dir.y + z * dir.z,
-            disc = r * r - x * x - y * y - z * z + t * t;
-          if (disc >= 0 && t > 0 && t - Math.sqrt(disc) < limit) {
-            limit = Math.max(0.001, t - Math.sqrt(disc));
+        const sin = Math.sin(past.yaw),
+          cos = Math.cos(past.yaw),
+          // Transform the ray into the unscaled character space.
+          dy = dir.y / past.stance,
+          lengthSq = 1 + dy * dy - dir.y * dir.y;
+        for (const [side, height, front, r, region] of hitZones) {
+          const x = past.x + side * cos - front * sin - o.x,
+            y = (past.y - o.y) / past.stance + height,
+            z = past.z - side * sin - front * cos - o.z,
+            t = x * dir.x + y * dy + z * dir.z,
+            disc = lengthSq * (r * r - x * x - y * y - z * z) + t * t;
+          if (disc < 0 || t <= 0) continue;
+          const distance = (t - Math.sqrt(disc)) / lengthSq;
+          if (distance < limit) {
+            limit = Math.max(0.001, distance);
             victim = q;
+            multiplier = damageScale[region];
           }
         }
       }
@@ -250,7 +275,11 @@ export class Match implements Frame {
         impact = [e.x, e.y, e.z];
       if (i === 0) event.to = impact;
       else (event.extraImpacts ??= []).push(impact);
-      if (victim) hits.set(victim, (hits.get(victim) || 0) + g.damage);
+      if (victim)
+        hits.set(
+          victim,
+          (hits.get(victim) || 0) + Math.round(g.damage * multiplier),
+        );
     }
     for (const [q, dmg] of hits) {
       const soak = Math.min(dmg, q.armor);

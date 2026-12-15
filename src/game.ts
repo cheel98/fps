@@ -187,6 +187,7 @@ function key(e: KeyboardEvent) {
     document.exitPointerLock();
     return;
   }
+  if (e.ctrlKey || e.key === "Control") e.preventDefault();
   if (e.type === "keydown") {
     held.add(e.code);
     if (!e.repeat && e.code === "KeyR") input.load = true;
@@ -194,6 +195,7 @@ function key(e: KeyboardEvent) {
   } else held.delete(e.code);
   input.x = +held.has("KeyD") - +held.has("KeyA");
   input.z = +held.has("KeyS") - +held.has("KeyW");
+  input.crouch = held.has("ControlLeft") || held.has("ControlRight");
   input.jump = held.has("Space");
   input.sprint = held.has("ShiftLeft") || held.has("ShiftRight");
 }
@@ -373,12 +375,13 @@ function applyFrame(f: Snapshot) {
       target.id === myId
         ? me
         : (match.players.find((v) => v.id === target.id) ?? { ...target });
-    const { x, y, z } = p,
+    const { x, y, z, stance } = p,
       dist = Math.hypot(target.x - x, target.y - y, target.z - z);
     Object.assign(p, target);
     if (!first && !p.dead && dist < 1.75 && !f.waiting) {
       const blend = p === me ? 0.32 : 0;
       Object.assign(p, {
+        stance: p === me ? stance : target.stance,
         x: x + (target.x - x) * blend,
         y: y + (target.y - y) * blend,
         z: z + (target.z - z) * blend,

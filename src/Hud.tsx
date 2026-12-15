@@ -116,7 +116,7 @@ function Menu({ end }: { end: boolean }) {
                 <br />
               </>
             )}
-            WASD 移动　Shift 冲刺　Space 跳跃
+            WASD 移动　Shift 冲刺　Ctrl 下蹲　Space 跳跃
             <br />
             左键射击　R 换弹　1 / 2 / 3 切换武器
             <br />

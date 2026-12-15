@@ -42,6 +42,23 @@ test("遮挡、弹药、换弹、击杀、三秒复活与结算", () => {
   step(30);
   assert.equal(m.tick, duration);
 });
+test("下蹲时减速并保持脚底着地，松开恢复站姿", () => {
+  const { p, q, k, step } = setup();
+  step(5);
+  const floor = p.y;
+  k.crouch = k.sprint = true;
+  k.x = 1;
+  step(1);
+  assert.ok(p.stance < 1 && p.stance > 0.68);
+  step(20);
+  assert.equal(p.stance, 0.68);
+  assert.equal(q.stance, 1);
+  assert.ok(p.ground && Math.abs(p.y - floor) < 0.01 && p.vx < 3);
+  k.crouch = false;
+  step(10);
+  assert.equal(p.stance, 1);
+  assert.ok(p.ground && p.vx > 7);
+});
 test("跳跃、落地、墙壁与冲刺", () => {
   const { p, step, k } = setup();
   k.jump = true;
@@ -57,6 +74,7 @@ test("近距离多弹丸、远程单发", () => {
   for (const slot of [1, 2]) {
     const { k, q, step } = setup();
     q.z = 12;
+    k.pitch = Math.atan2(1.13 - 1.47, 2);
     k.slot = slot;
     k.fire = true;
     step(1);
@@ -97,5 +115,30 @@ test("spread varies impacts within each configured cone", () => {
         assert.ok(offset <= (from[2] - z) * gun.spread + 1e-6);
       }
     }
+  }
+});
+
+test("regional damage follows the nearest body part and facing", (t) => {
+  t.mock.method(Math, "random", () => 0);
+  for (const [x, height, yaw, damage] of [
+    [0, 1.13, 0, 44],
+    [0, 0.55, 0, 22],
+    [0.36, 0.55, 0, 15],
+    [0.16, 0.16, 0, 15],
+    [0, 0.55, Math.PI / 2, 15],
+    [0, 1.65, 0, 0],
+  ]) {
+    const { m, p, q } = setup();
+    q.z = 8;
+    q.yaw = yaw;
+    p.x = x;
+    p.pitch = Math.atan2(height - 1.47, p.z - q.z);
+    m.shoot(p);
+    assert.equal(
+      m.events[0].hits[0]?.[1] ?? 0,
+      damage,
+      `x=${x}, y=${height}, yaw=${yaw}`,
+    );
+    assert.equal(q.hp + q.armor, 120 - damage);
   }
 });

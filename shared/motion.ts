@@ -9,6 +9,7 @@ export const controls = () => ({
   pitch: 0,
   jump: false,
   sprint: false,
+  crouch: false,
   fire: false,
   load: false,
   slot: 0,
@@ -23,8 +24,10 @@ export const body = (x = 0, z = 13) => ({
   vy: 0,
   vz: 0,
   ground: true,
+  stance: 1,
 });
 export type Body = ReturnType<typeof body>;
+export const eyeHeight = (b: Body) => 1.47 * b.stance;
 export class Arena {
   world = new R.World({ x: 0, y: 0, z: 0 });
   walker = this.world.createCharacterController(0.012);
@@ -45,14 +48,20 @@ export class Arena {
     this.world.step();
   }
   move(b: Body, k: Keys) {
+    const target = k.crouch ? 0.68 : 1;
+    b.stance += Math.max(-0.04, Math.min(0.04, target - b.stance));
+    const halfHeight = 0.84 * b.stance;
+    this.shape.setHalfHeight(halfHeight - 0.32);
     const s = Math.sin(k.yaw),
       c = Math.cos(k.yaw),
-      speed = (k.sprint ? 8 : 5.4) / Math.max(1, Math.hypot(k.x, k.z)),
+      speed =
+        (k.crouch ? 2.7 : k.sprint ? 8 : 5.4) /
+        Math.max(1, Math.hypot(k.x, k.z)),
       a = b.ground ? 0.26 : 0.08;
     b.vx += ((k.x * c + k.z * s) * speed - b.vx) * a;
     b.vz += ((k.z * c - k.x * s) * speed - b.vz) * a;
     b.vy = k.jump && b.ground ? 7.65 : b.vy - 19 * dt;
-    this.shape.setTranslation({ x: b.x, y: b.y + 0.84, z: b.z });
+    this.shape.setTranslation({ x: b.x, y: b.y + halfHeight, z: b.z });
     this.walker.computeColliderMovement(
       this.shape,
       { x: b.vx * dt, y: b.vy * dt, z: b.vz * dt },

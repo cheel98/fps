@@ -190,6 +190,7 @@ function parseInput(k: Keys): Keys | undefined {
     pitch: clamp(k.pitch, 1.48),
     slot: k.slot,
     jump: k.jump === true,
+    crouch: k.crouch === true,
     sprint: k.sprint === true,
     load: k.load === true,
     fire: k.fire === true,

@@ -12,6 +12,7 @@ import {
   effects,
   scoped,
 } from "./game";
+import { eyeHeight } from "../shared/motion";
 import { guns } from "../shared/match";
 
 function Actor({ index }: { index: number }) {
@@ -53,6 +54,8 @@ function Actor({ index }: { index: number }) {
     group.position.set(p.x, p.y, p.z);
     group.rotation.set(0, Math.PI + p.yaw, 0);
     group.scale.setScalar(1 - fall * 0.999);
+    group.scale.y *= p.stance;
+    badge.current.scale.y = 1 / p.stance;
     const moving = Math.hypot(p.vx, p.vz),
       shoot = p.next - match.tick > guns[p.slot].interval - 5;
     const clip = p.dead
@@ -204,7 +207,7 @@ export function Battle() {
         ? Math.sin(((me.reload - match.tick) / gun.reload) * Math.PI)
         : 0;
     const drop = me.dead ? Math.min(1, (match.tick + 180 - me.dead) / 28) : 0;
-    camera.position.set(me.x, me.y + 1.47 - drop, me.z);
+    camera.position.set(me.x, me.y + eyeHeight(me) - drop, me.z);
     camera.rotation.set(
       input.pitch + kick * 0.14,
       input.yaw,
