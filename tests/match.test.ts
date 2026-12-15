@@ -70,11 +70,12 @@ test("跳跃、落地、墙壁与冲刺", () => {
   step(130);
   assert.ok(p.z < 18.3 && p.z > 18 && p.ground);
 });
-test("近距离多弹丸、远程单发", () => {
+test("近距离多弹丸、远程单发", (t) => {
+  t.mock.method(Math, "random", () => 0);
   for (const slot of [1, 2]) {
     const { k, q, step } = setup();
     q.z = 12;
-    k.pitch = Math.atan2(1.13 - 1.47, 2);
+    k.pitch = Math.atan2(1.49 - 1.47, 2);
     k.slot = slot;
     k.fire = true;
     step(1);
@@ -121,12 +122,12 @@ test("spread varies impacts within each configured cone", () => {
 test("regional damage follows the nearest body part and facing", (t) => {
   t.mock.method(Math, "random", () => 0);
   for (const [x, height, yaw, damage] of [
-    [0, 1.13, 0, 44],
-    [0, 0.55, 0, 22],
-    [0.36, 0.55, 0, 15],
+    [0, 1.49, 0, 44],
+    [0, 0.91, 0, 22],
+    [0.28, 1.04, 0, 15],
     [0.16, 0.16, 0, 15],
-    [0, 0.55, Math.PI / 2, 15],
-    [0, 1.65, 0, 0],
+    [-0.47, 1.12, Math.PI / 2, 15],
+    [0, 1.75, 0, 0],
   ]) {
     const { m, p, q } = setup();
     q.z = 8;

@@ -120,7 +120,7 @@ function Menu({ end }: { end: boolean }) {
             <br />
             左键射击　R 换弹　1 / 2 / 3 切换武器
             <br />
-            选择彗星后按住右键开镜
+            选择 AWM 后按住右键开镜
           </div>
         )}
         <div className="buttons">

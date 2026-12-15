@@ -16,7 +16,7 @@ try{
  await p.waitForSelector('text=2 人在线',{timeout:45000});await p.waitForFunction(()=>document.pointerLockElement);await p.keyboard.down(code?'a':'d');await p.waitForTimeout(290);await p.keyboard.up(code?'a':'d');
  await p.waitForFunction(()=>Number(document.querySelector('.radar circle')?.getAttribute('cx'))>1);await p.waitForTimeout(600)
  console.log(process.platform,'enemy x',await p.locator('.radar circle').getAttribute('cx'))
- if(!code){await p.keyboard.press('3');await p.waitForSelector('text=彗星狙击枪');await p.mouse.down();await p.waitForTimeout(120);await p.mouse.up()}else await p.waitForSelector('.died')
+ if(!code){await p.keyboard.press('3');await p.waitForSelector('text=AWM');await p.mouse.down();await p.waitForTimeout(120);await p.mouse.up()}else await p.waitForSelector('.died')
  await p.waitForFunction(()=>document.querySelector('.score strong').innerText==='1');await p.waitForSelector('.radar circle');assert.deepEqual(await p.locator('.score strong').allInnerTexts(),['1','0']);console.log(process.platform,'browser score + respawn PASS');await p.waitForTimeout(900);if(child)assert.equal(await child,0)
 }finally{await browser.close()}
 

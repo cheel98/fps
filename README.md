@@ -1,6 +1,6 @@
 # ToonStrike · 糖果小镇
 
-桌面浏览器第一人称团队竞技。大厅可旋转查看兔子信使麻薯。点击左上角昵称可编辑，右上角可调整音量、鼠标灵敏度并查看本次服务进程的单局前十名。设置保存在本机浏览器中。
+桌面浏览器第一人称团队竞技。大厅可旋转查看金发特勤角色。点击左上角昵称可编辑，右上角可调整音量、鼠标灵敏度并查看本次服务进程的单局前十名。设置保存在本机浏览器中。
 
 ## 两台电脑开始一局
 
@@ -17,8 +17,8 @@
 | --- | --- |
 | 移动、冲刺、下蹲、跳跃 | WASD、Shift、按住 Ctrl、空格 |
 | 转向、射击、换弹 | 鼠标移动、左键、R |
-| 切换苏打、爆米花、彗星 | 1、2、3 |
-| 彗星开镜 | 按住右键 |
+| 切换 AK47、M416、AWM | 1、2、3 |
+| AWM 开镜 | 按住右键 |
 | 菜单、释放鼠标 | Esc，单机暂停，联机继续计时 |
 
 ## 本地开发
@@ -49,9 +49,9 @@ docker compose -f compose.yaml -f compose.tls.yaml down
 
 ## 代码和资产
 
-- `src/` 包含 React、R3F、Drei、Three.js、Zustand、Tailwind、Web Audio、HUD、网络预测与平滑。大厅加载地图、角色和苏打，其他 GLB 随战斗加载。重复静态物件用 InstancedMesh，其余按顶点色合并。Blender 使用纯色 PBR，浏览器切换为 Toon 材质，无大尺寸外部纹理。
+- `src/` 包含 React、R3F、Drei、Three.js、Zustand、Tailwind、Web Audio、HUD、网络预测与平滑。大厅加载地图、角色和 AK47，其他 GLB 随战斗加载。重复静态物件用 InstancedMesh，其余按顶点色合并。Blender 使用纯色 PBR，浏览器切换为 Toon 材质，无大尺寸外部纹理。
 - `shared/motion.ts` 与 `shared/map.json` 定义 Rapier 角色移动和静态碰撞。`shared/match.ts` 定义武器、Bot、伤害、助攻和计分。`server/index.ts` 接受按键与视角，服务端按 60 Hz 模拟，通过 20 Hz 的玩家字段差量与事件同步，断线后重新发送基线。命中使用地图射线与简化角色体积，历史位置回溯上限十个模拟步。客户端不能直接指定伤害或得分。
-- `blender/` 含七个可编辑源工程和生成脚本。`public/assets/` 对应 town、mochi、soda、pop、comet、spark、bolt。角色蓝红两色共享骨架，七个动作由 `rig.py` 生成。重新生成会替换生成物，手工改过的工程应另存。地图按米建模，导出时同时写碰撞布局。
+- `blender/` 含可编辑源工程和生成脚本。`public/assets/` 使用 town、agent、ak47、m416、awm、spark、bolt。旧版 mochi、soda、pop、comet 资源保留。角色蓝红两色共享骨架，七个基础动作由 `rig.py` 生成。重新生成会替换生成物，手工改过的工程应另存。地图按米建模，导出时同时写碰撞布局。
 
 ```powershell
 # 本机 Blender MCP 扩展提供 9876 TCP 接口时，先查询，再启动独立构建
@@ -60,6 +60,10 @@ python blender/bridge.py --build
 # 或直接使用 Blender 5.3.1 后台构建
 & 'D:\Program Files\Blender Foundation\Blender 5.3\blender.exe' -b --factory-startup --python-exit-code 1 -P blender/build.py
 ```
+
+仅重建新人物和三款枪械时，在命令后追加 `-- --models-only`。`cast.py` 生成外形，`rig.py` 绑定分段服装并生成七个基础动作。手臂保持持枪姿态；换弹为躯干示意动作。新模型源文件为 `blender/agent.blend`、`ak47.blend`、`m416.blend`、`awm.blend`，对应同名 GLB 已接入大厅和战斗。角色高约 1.67 米，红蓝队共用几何，命中体积已按新身形调整。M416 槽位目前仍沿用旧版霰弹玩法参数，本次只更换外观和名称。
+
+模型预览见 [docs/models.jpg](docs/models.jpg)。运行 Blender 脚本 `blender/preview.py` 会重新导入 GLB、检查权重和动作，并把几何报告与各模型预览写入 `.test-artifacts/`；再用系统 Python 运行 `blender/compose_preview.py`（需要 Pillow）生成预览总图。
 
 ## 验证
 

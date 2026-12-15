@@ -1,18 +1,26 @@
 import { Arena, body, controls, eyeHeight, type Keys } from "./motion";
 import R from "@dimforge/rapier3d-compat";
-export const headScale = 0.92;
 const damageScale = { head: 2, torso: 1, limb: 0.7 };
 // Local spheres relative to the feet: lateral, height, forward, radius, region.
-// The head scales around the neck joint at 0.79.
+// Match the courier bind pose; stance scales height and yaw rotates forward.
 const hitZones = [
-  [0, 0.79 + 0.37 * headScale, 0, 0.5 * headScale, "head"],
-  [0, 0.55, 0, 0.31, "torso"],
-  [-0.35, 0.62, 0.03, 0.15, "limb"],
-  [0.35, 0.62, 0.03, 0.15, "limb"],
-  [-0.36, 0.52, 0.26, 0.14, "limb"],
-  [0.36, 0.52, 0.26, 0.14, "limb"],
-  [-0.16, 0.17, 0.04, 0.18, "limb"],
-  [0.16, 0.17, 0.04, 0.18, "limb"],
+  [0, 1.49, 0, 0.145, "head"],
+  [0, 1.135, 0, 0.22, "torso"],
+  [0, 0.875, 0, 0.19, "torso"],
+  [-0.25, 1.19, 0.04, 0.1, "limb"],
+  [0.25, 1.19, 0.04, 0.1, "limb"],
+  [-0.28, 1.035, 0.12, 0.09, "limb"],
+  [0.28, 1.035, 0.19, 0.09, "limb"],
+  [-0.12, 1.08, 0.245, 0.075, "limb"],
+  [0.14, 1.12, 0.47, 0.075, "limb"],
+  [-0.14, 0.66, 0, 0.13, "limb"],
+  [0.14, 0.66, 0.03, 0.13, "limb"],
+  [-0.16, 0.43, 0, 0.1, "limb"],
+  [0.16, 0.43, 0.08, 0.1, "limb"],
+  [-0.18, 0.2, -0.055, 0.105, "limb"],
+  [0.18, 0.2, 0.055, 0.105, "limb"],
+  [-0.185, 0.08, 0, 0.1, "limb"],
+  [0.185, 0.08, 0.1, 0.1, "limb"],
 ] as const;
 export const guns = [
   {

@@ -45,9 +45,14 @@ try {
   await p.keyboard.press("3");
   await p.mouse.down({ button: "right" });
   await p.waitForSelector(".scope");
+  await snap("scope");
   await p.mouse.up({ button: "right" });
+  await p.waitForTimeout(300);
+  await snap("awm");
   await p.keyboard.press("2");
-  await p.waitForSelector("text=爆米花霰弹枪");
+  await p.waitForSelector("text=M416");
+  await p.waitForTimeout(300);
+  await snap("m416");
   await p.mouse.click(550, 340);
   await p.waitForFunction(() =>
     document.querySelector(".ammo b")?.innerText.startsWith("7"),
