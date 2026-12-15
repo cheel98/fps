@@ -10,6 +10,7 @@ export const guns = [
     reload: 84,
     count: 1,
     range: 48,
+    spread: 0.018,
     kick: 0.023,
   },
   {
@@ -21,6 +22,7 @@ export const guns = [
     reload: 117,
     count: 9,
     range: 13,
+    spread: 0.107,
     kick: 0.083,
   },
   {
@@ -32,6 +34,7 @@ export const guns = [
     reload: 140,
     count: 1,
     range: 65,
+    spread: 0.002,
     kick: 0.11,
   },
 ];
@@ -72,6 +75,7 @@ export type Shot = {
   slot: number;
   from: number[];
   to: number[];
+  extraImpacts?: number[][];
   hits: [string, number, boolean][];
 };
 export type Frame = {
@@ -196,13 +200,22 @@ export class Match implements Frame {
       to: [],
       hits: [],
     };
+    const sy = Math.sin(p.yaw),
+      cy = Math.cos(p.yaw),
+      sp = Math.sin(p.pitch),
+      cp = Math.cos(p.pitch);
     for (let i = 0; i < g.count; i++) {
-      const a = p.yaw + (i ? Math.sin(i * 2.4) * 0.107 : 0),
-        b = p.pitch + (i ? Math.cos(i * 2.4) * 0.107 : 0),
+      // Sample a disk in the view plane. Spread is its radius at unit distance.
+      const angle = Math.random() * 2 * Math.PI,
+        radius = Math.sqrt(Math.random()) * g.spread,
+        right = radius * Math.cos(angle),
+        up = radius * Math.sin(angle),
+        forward = cp - up * sp,
+        length = Math.sqrt(1 + radius * radius),
         dir = {
-          x: -Math.sin(a) * Math.cos(b),
-          y: Math.sin(b),
-          z: -Math.cos(a) * Math.cos(b),
+          x: (right * cy - sy * forward) / length,
+          y: (sp + up * cp) / length,
+          z: (-right * sy - cy * forward) / length,
         };
       const ray = new R.Ray(o, dir);
       let limit =
@@ -233,10 +246,10 @@ export class Match implements Frame {
           }
         }
       }
-      if (i === 0) {
-        const e = ray.pointAt(limit);
-        event.to = [e.x, e.y, e.z];
-      }
+      const e = ray.pointAt(limit),
+        impact = [e.x, e.y, e.z];
+      if (i === 0) event.to = impact;
+      else (event.extraImpacts ??= []).push(impact);
       if (victim) hits.set(victim, (hits.get(victim) || 0) + g.damage);
     }
     for (const [q, dmg] of hits) {

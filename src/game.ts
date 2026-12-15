@@ -27,7 +27,10 @@ export const feedback = {
   victim: "",
   feed: [] as { tick: number; by: Player; victim: Player }[],
 };
-export const effects: (Shot & { tick: number })[] = [];
+export const effects: (Pick<Shot, "id" | "from" | "to"> & {
+  tick: number;
+  flash: boolean;
+})[] = [];
 let acc = 0,
   audio: AudioContext | undefined,
   pressed = false;
@@ -104,7 +107,10 @@ function receive(event: Shot) {
   const { tick, players } = match,
     by = players.find((q) => q.id === event.id)!;
   if (!by) return;
-  effects.push({ ...event, tick });
+  const { id, from } = event;
+  effects.push({ id, from, to: event.to, tick, flash: true });
+  for (const to of event.extraImpacts ?? [])
+    effects.push({ id, from, to, tick, flash: false });
   if (by === me) feedback.shot = tick;
   tone(
     [560, 260, 920][event.slot],

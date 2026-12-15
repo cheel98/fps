@@ -122,7 +122,7 @@ function Bursts() {
     bolt = useModel("bolt");
   const pool = useMemo(
     () =>
-      Array.from({ length: 20 }, () => {
+      Array.from({ length: 90 }, () => {
         const node = new T.Group();
         node.add(spark.clone(), bolt.clone(), spark.clone());
         return node;
@@ -147,7 +147,7 @@ function Bursts() {
       else origin.y -= 0.18;
       flash.position.copy(origin);
       flash.scale.setScalar(local ? 0.56 : 1);
-      flash.visible = age < 4 && !scoped();
+      flash.visible = e.flash && age < 4 && !scoped();
       trail.position.lerpVectors(origin, endpoint, Math.min(1, age / 6));
       trail.lookAt(endpoint);
       trail.scale.set(0.66, 0.66, 3);
