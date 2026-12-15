@@ -78,89 +78,6 @@ def save(name):
     print('EXPORTED',name,len(bpy.context.scene.objects),(out/(name+'.glb')).stat().st_size)
 
 front=(pi/2,0,0)
-def bunny():
-    start()
-    # Mochi, the courier. Tag rigid pieces for the animation rig.
-    def tag(part):
-        for o in bpy.context.scene.objects:
-            if 'part' not in o:o['part']=part
-    for s in (-1,1):
-        x=.165*s
-        ball((x,.245,0),(.122,.18,.12),navy)
-        box((x,.133,.044),(.287,.216,.39),blue,.094)
-        box((x,.064,.061),(.305,.108,.415),white,.051)
-        box((x,.147,.198),(.234,.093,.112),sky,.035)
-        box((x,.215,.124),(.158,.034,.056),gold,.016)
-        tag('foot'+str(s))
-    ball((0,.525,0),(.31,.347,.221),blue,n=24)
-    box((0,.57,.147),(.391,.345,.15),white,.072)
-    box((0,.41,.01),(.57,.098,.408),navy,.048)
-    box((0,.41,.223),(.141,.107,.048),gold,.02)
-    box((0,.55,-.207),(.448,.441,.215),navy,.086)
-    ball((0,.38,-.301),.119,white)
-    for s in (-1,1):
-        box((s*.297,.436,.074),(.094,.151,.16),gold,.034)
-    ring((0,.751,0),.274,.082,'ff611f');ball((0,.74,.235),(.326,.1,.097),gold)
-    box((.362,.686,-.18),(.415,.146,.071),'ff6628',.032,(0,-.22,-.37))
-    tag('body')
-    for s in (-1,1):
-        ball((s*.344,.625,.026),(.134,.155,.155),blue)
-        line((s*.36,.62,.067),(s*.363,.51,.265),.108,white)
-        line((s*.36,.559,.181),(s*.361,.529,.248),.122,sky)
-        ball((s*.358,.505,.28),(.126,.117,.134),navy)
-        ball((s*.275,.53,.345),.063,blue)
-        tag('arm'+str(s))
-    ball((0,1.16,0),(.547,.479,.449),blue,n=36)
-    for s in (-1,1):
-        rot=(0,0,-s*.23)
-        ball((s*.228,1.68,-.045),(.145,.35,.139),white,rot,24)
-        ball((s*.237,1.712,.031),(.088,.256,.086),sky,rot,24)
-        ball((s*.242,1.758,.076),(.053,.163,.047),blue,rot,20)
-        tube((s*.515,1.14,0),.18,.106,navy,(0,0,pi/2))
-        tube((s*.574,1.14,0),.149,.047,gold,(0,0,pi/2))
-        tube((s*.6,1.14,0),.093,.016,white,(0,0,pi/2))
-    ball((0,1.151,.163),(.519,.421,.354),white,n=36)
-    ball((0,1.132,.206),(.465,.356,.344),navy,n=36)
-    ball((0,1.137,.247),(.437,.325,.325),dark,n=36)
-    for s in (-1,1):
-        ball((s*.162,1.154,.548),(.045,.097,.024),ice,(0,s*.21,0),24)
-        ball((s*.27,1.056,.493),(.058,.021,.018),pink,(0,s*.45,0))
-    for i in range(9):
-        a=pi*(i+0.5)/9
-        ball((.054*cos(a),1.074-.033*sin(a),.562),.011,ice,n=10)
-    ball((-.203,1.333,.458),(.084,.025,.015),'5b629c',(.6,-.37,.38))
-    box((0,1.54,.258),(.154,.11,.08),gold,.032,(-.55,0,0))
-    tag('head');save('mochi')
-
-def pop(kind,length,col):
-    start()
-    # Fictional candy launcher. Local forward is -Z.
-    box((0,0,0),(.179,.183,.47),navy,.035)
-    box((0,.018,-.035),(.197,.131,.33),col,.023)
-    box((0,.067,-.048),(.203,.056,.292),white,.021)
-    box((0,-.136,.083),(.113,.198,.125),navy,.021,(-.26,0,0))
-    box((0,-.135,-.102),(.109,.181,.113),gold,.021,(.19,0,0))
-    box((0,.003,.247),(.162,.169,.158),col,.033)
-    box((0,.002,.332),(.148,.15,.042),navy,.014)
-    box((0,.009,.355),(.091,.047,.012),ice,.006)
-    for i in range(3):
-        for s in (-1,1):box((s*.1,.003,.05-.053*i),(.01,.053,.024),gold,.004,(.34,0,0))
-    tube((0,.014,-.236-length/2),.072,length+.1,navy,front)
-    for i in range(4):tube((0,.014,-.219-i*.037),.087,.03,col if i%2 else sky,front)
-    for z,r,h,c in [(-length-.22,.102,.107,white),(-length-.27,.105,.05,gold),(-length-.31,.08,.042,navy),(-length-.335,.056,.015,ice)]:tube((0,.014,z),r,h,c,front)
-    if kind=='comet':
-        tube((0,.158,-.02),.082,.348,navy,front);tube((0,.158,.155),.09,.04,gold,front);tube((0,.158,.179),.074,.015,sky,front)
-    elif kind=='pop':
-        for x in (-.052,.052):tube((x,-.065,-.35),.054,.32,gold,front)
-    else:
-        box((0,.107,-.011),(.132,.047,.213),navy,.012)
-        for x in (-.051,.051):box((x,.154,.035),(.02,.081,.042),col,.009)
-        box((0,.194,.035),(.12,.021,.042),col,.008)
-        box((0,.133,-.202),(.02,.05,.028),gold,.005)
-    save(kind)
-
-bunny();pop('soda',.268,blue)
-
 def town():
     start();blocks=[]
     def solid(x,z,w,d,h,c,r=.1,y=0):
@@ -258,13 +175,14 @@ def town():
         for k in (-1,0,1):ball((42*cos(a)+k*2,9+i%5*2,42*sin(a)),(3,1.4 if k else 2.24,2.43),white,n=12)
     (root/'shared/map.json').write_text(json.dumps(blocks))
     save('town')
-town()
-pop('pop',.17,'ff4654');pop('comet',.49,'9b45e6')
-start();ball((0,0,0),(.037,.037,.16),gold);save('bolt')
-start()
-for i in range(9):
-    a=i*pi*2/9;line((0,0,0),(.22*sin(a),.22*cos(a),.12*sin(i*3)),.026,white if i%2 else gold,5)
-ball((0,0,0),.104,'fff772');save('spark')
-# Run binding last, in the isolated build process.
-import runpy
-runpy.run_path(str(root/'blender/rig.py'))
+if __name__ == '__main__':
+    import runpy, sys
+    if '--models-only' not in sys.argv:
+        town()
+        start();ball((0,0,0),(.037,.037,.16),gold);save('bolt')
+        start()
+        for i in range(9):
+            a=i*pi*2/9;line((0,0,0),(.22*sin(a),.22*cos(a),.12*sin(i*3)),.026,white if i%2 else gold,5)
+        ball((0,0,0),.104,'fff772');save('spark')
+    runpy.run_path(str(root/'blender/cast.py'), init_globals=globals())
+    runpy.run_path(str(root/'blender/rig.py'))

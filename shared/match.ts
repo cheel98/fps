@@ -16,8 +16,8 @@ const hitZones = [
 ] as const;
 export const guns = [
   {
-    id: "soda",
-    name: "苏打突击步枪",
+    id: "ak47",
+    name: "AK47",
     damage: 22,
     interval: 6,
     cap: 30,
@@ -28,8 +28,8 @@ export const guns = [
     kick: 0.023,
   },
   {
-    id: "pop",
-    name: "爆米花霰弹枪",
+    id: "m416",
+    name: "M416",
     damage: 17,
     interval: 43,
     cap: 8,
@@ -40,8 +40,8 @@ export const guns = [
     kick: 0.083,
   },
   {
-    id: "comet",
-    name: "彗星狙击枪",
+    id: "awm",
+    name: "AWM",
     damage: 128,
     interval: 76,
     cap: 5,

@@ -1,4 +1,4 @@
-import { useFrame } from "@react-three/fiber";
+import { createPortal, useFrame } from "@react-three/fiber";
 import { useMemo, useRef, useEffect } from "react";
 import * as T from "three";
 import { useModel, useCourier } from "./models";
@@ -17,7 +17,7 @@ import { guns } from "../shared/match";
 
 function Actor({ index }: { index: number }) {
   const courier = useCourier(),
-    weapons = [useModel("soda"), useModel("pop"), useModel("comet")];
+    weapons = [useModel("ak47"), useModel("m416"), useModel("awm")];
   const botLabel = useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 128;
@@ -78,12 +78,6 @@ function Actor({ index }: { index: number }) {
     );
     weapons.forEach((gun, i) => {
       gun.visible = i === p.slot && !p.target && !p.dead;
-      gun.position.set(0.23, 0.63, 0.49);
-      gun.rotation.set(
-        -p.pitch,
-        p.reload ? 1.92 : Math.PI,
-        p.reload ? -0.8 : 0,
-      );
     });
     badge.current.visible = !p.dead;
     badge.current.children[2].visible = p.bot && !p.target;
@@ -99,9 +93,17 @@ function Actor({ index }: { index: number }) {
   return (
     <group ref={root} dispose={null}>
       <primitive object={courier.model} />
-      {weapons.map((w) => (
-        <primitive key={w.uuid} object={w} />
-      ))}
+      {createPortal(
+        weapons.map((w) => (
+          <primitive
+            key={w.uuid}
+            object={w}
+            position={[-0.045, 0.325, 0.31]}
+            rotation={[0, -2.29, 0]}
+          />
+        )),
+        courier.mount,
+      )}
       <group ref={badge} position-y={2.19}>
         <mesh>
           <planeGeometry args={[1.1, 0.14]} />
@@ -169,12 +171,12 @@ function Bursts() {
   );
 }
 export function Battle() {
-  const soda = useModel("soda"),
-    pop = useModel("pop"),
-    comet = useModel("comet"),
+  const ak47 = useModel("ak47"),
+    m416 = useModel("m416"),
+    awm = useModel("awm"),
     fp = useRef<T.Group>(null!);
   useMemo(() => {
-    for (const gun of [soda, pop, comet])
+    for (const gun of [ak47, m416, awm])
       gun.traverse((o) => {
         if (o instanceof T.Mesh) {
           o.renderOrder = 99;
@@ -183,15 +185,15 @@ export function Battle() {
           o.castShadow = false;
         }
       });
-  }, [soda, pop, comet]);
+  }, [ak47, m416, awm]);
   useEffect(
     () => () => {
-      for (const gun of [soda, pop, comet])
+      for (const gun of [ak47, m416, awm])
         gun.traverse((o) => {
           if (o instanceof T.Mesh) o.material.dispose();
         });
     },
-    [soda, pop, comet],
+    [ak47, m416, awm],
   );
   useFrame(({ camera, clock }, delta) => {
     const play = ui.getState().page === "play";
@@ -219,7 +221,7 @@ export function Battle() {
     fp.current.visible = !me.dead && !scoped();
     fp.current.position.copy(camera.position);
     fp.current.quaternion.copy(camera.quaternion);
-    [soda, pop, comet].forEach((hand, i) => {
+    [ak47, m416, awm].forEach((hand, i) => {
       hand.visible = me.slot === i;
       hand.position.set(
         0.26,
@@ -244,9 +246,9 @@ export function Battle() {
   return (
     <>
       <group ref={fp}>
-        <primitive object={soda} />
-        <primitive object={pop} />
-        <primitive object={comet} />
+        <primitive object={ak47} />
+        <primitive object={m416} />
+        <primitive object={awm} />
       </group>
       {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
         <Actor key={i} index={i} />

@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, createPortal, useFrame } from "@react-three/fiber";
 import { Suspense, useRef, useState, useEffect } from "react";
 import * as T from "three";
 import { useModel, useCourier } from "./models";
@@ -14,7 +14,7 @@ function World({ loaded }: { loaded: () => void }) {
   const page = ui((s) => s.page);
   const map = useModel("town"),
     hero = useCourier(),
-    gun = useModel("soda");
+    gun = useModel("ak47");
   const player = useRef<T.Group>(null!);
   useEffect(loaded, []);
   useFrame(({ camera, clock, size }, delta) => {
@@ -24,15 +24,12 @@ function World({ loaded }: { loaded: () => void }) {
     player.current.visible = !play;
     if (play) return;
     hero.animate("Idle", delta);
-    const d = ratio < 1 ? 4 : 2.7;
+    const d = ratio < 1 ? 4 : 2.45;
     camera.position.set(0, 1.22, 12);
-    camera.rotation.set(-0.066, 0.02 * Math.sin(t * 0.33), 0, "YXZ");
+    camera.rotation.set(-0.13, 0.02 * Math.sin(t * 0.33), 0, "YXZ");
     player.current.position.set(Math.min(1.3, ratio * 0.39), 0.012, 12 - d);
-    player.current.rotation.y = -0.39 + 0.09 * Math.sin(t * 1.5) + turn;
+    player.current.rotation.y = -0.61 + 0.09 * Math.sin(t * 1.5) + turn;
     player.current.scale.y = 1 + 0.009 * Math.sin(t * 3);
-    gun.position.set(-0.03, 0.55, 0.429);
-    gun.rotation.set(0.22, 1.16, -0.1);
-    gun.scale.setScalar(1.12);
     const cam = camera as T.PerspectiveCamera;
     cam.fov = 54;
     cam.updateProjectionMatrix();
@@ -56,7 +53,14 @@ function World({ loaded }: { loaded: () => void }) {
       <primitive object={map} />
       <group ref={player}>
         <primitive object={hero.model} />
-        <primitive object={gun} />
+        {createPortal(
+          <primitive
+            object={gun}
+            position={[-0.045, 0.325, 0.31]}
+            rotation={[0, -2.29, 0]}
+          />,
+          hero.mount,
+        )}
         <mesh rotation-x={-Math.PI / 2} position-y={0.008}>
           <circleGeometry args={[0.48, 32]} />
           <meshBasicMaterial color="#6c3468" transparent opacity={0.22} />
