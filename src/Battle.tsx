@@ -14,6 +14,7 @@ import {
 } from "./game";
 import { eyeHeight } from "../shared/motion";
 import { guns } from "../shared/match";
+import { BulletMarks } from "./BulletMarks";
 
 function Actor({ index }: { index: number }) {
   const courier = useCourier(),
@@ -170,7 +171,7 @@ function Bursts() {
     </group>
   );
 }
-export function Battle() {
+export function Battle({ world }: { world: T.Object3D }) {
   const ak47 = useModel("ak47"),
     m416 = useModel("m416"),
     awm = useModel("awm"),
@@ -254,6 +255,7 @@ export function Battle() {
         <Actor key={i} index={i} />
       ))}
       <Bursts />
+      <BulletMarks world={world} />
     </>
   );
 }

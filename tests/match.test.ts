@@ -143,3 +143,25 @@ test("regional damage follows the nearest body part and facing", (t) => {
     assert.equal(q.hp + q.armor, 120 - damage);
   }
 });
+
+test("surface marks distinguish walls, players, misses and every pellet", (t) => {
+  t.mock.method(Math, "random", () => 0);
+  const { m, p, q } = setup();
+  m.shoot(p);
+  const wall = m.events.at(-1)!;
+  assert.equal(wall.surfaceImpacts?.length, 1);
+  assert.deepEqual(wall.surfaceImpacts[0].position, wall.to);
+  assert.ok(Math.abs(Math.hypot(...wall.surfaceImpacts[0].normal) - 1) < 1e-6);
+  q.z = 12;
+  m.shoot(p);
+  assert.equal(m.events.at(-1)!.hits.length, 1);
+  assert.equal(m.events.at(-1)!.surfaceImpacts, undefined);
+  p.pitch = Math.PI / 2;
+  m.shoot(p);
+  assert.equal(m.events.at(-1)!.surfaceImpacts, undefined);
+  p.pitch = -Math.PI / 4;
+  p.slot = 1;
+  m.shoot(p);
+  assert.equal(m.events.at(-1)!.surfaceImpacts?.length, guns[1].count);
+  m.arena.world.free();
+});

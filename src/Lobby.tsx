@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { enter, lobby, start } from "./game";
+import { maps, type MapId } from "../shared/maps";
 import {
   Play,
   MapPin,
@@ -22,7 +23,7 @@ export function Lobby({
   ready: boolean;
   rotate: () => void;
 }) {
-  const { name, online, board, sensitivity, volume, status } = lobby(),
+  const { name, online, board, sensitivity, volume, status, map } = lobby(),
     [tab, set] = useState(""),
     [code, setCode] = useState(""),
     [solo, choose] = useState(false);
@@ -63,6 +64,28 @@ export function Lobby({
         <div>STRIKE</div>
       </div>
       <div className="actions">
+        <div className="map-picker">
+          <span>
+            <MapPin size={15} /> 选择地图
+          </span>
+          <div>
+            {(Object.keys(maps) as MapId[]).map((id) => (
+              <button
+                key={id}
+                className={map === id ? "selected" : ""}
+                aria-pressed={map === id}
+                onClick={() => {
+                  localStorage.map = id;
+                  lobby.setState({ map: id });
+                }}
+              >
+                {maps[id].name}
+                {id === "ship" && <em>NEW</em>}
+              </button>
+            ))}
+          </div>
+          <small>{maps[map].description}</small>
+        </div>
         <div className="tabs">
           <button
             className={!solo ? "active" : ""}
@@ -114,7 +137,7 @@ export function Lobby({
       </button>
       <div className="location">
         <MapPin />
-        糖果小镇
+        {maps[map].name}
       </div>
       {tab && (
         <div className="veil">

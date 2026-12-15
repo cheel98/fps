@@ -4,7 +4,8 @@ import { Suspense, useRef, useState, useEffect } from "react";
 import * as T from "three";
 import { useModel, useCourier } from "./models";
 import { Lobby } from "./Lobby";
-import { ui } from "./game";
+import { ui, lobby } from "./game";
+import { useShip } from "./Ship";
 import { Battle } from "./Battle";
 import { Hud } from "./Hud";
 
@@ -12,7 +13,12 @@ import "@fontsource/lilita-one/latin.css";
 import "./style.css";
 function World({ loaded }: { loaded: () => void }) {
   const page = ui((s) => s.page);
-  const map = useModel("town"),
+  const selected = lobby((s) => s.map),
+    active = ui((s) => s.map);
+  const town = useModel("town"),
+    ship = useShip(),
+    isShip = (page === "home" ? selected : active) === "ship",
+    map = isShip ? ship : town,
     hero = useCourier(),
     gun = useModel("ak47");
   const player = useRef<T.Group>(null!);
@@ -36,8 +42,11 @@ function World({ loaded }: { loaded: () => void }) {
   });
   return (
     <>
-      <color attach="background" args={["#61ccff"]} />
-      <fog attach="fog" args={["#ffecfa", 14, 52]} />
+      <color attach="background" args={[isShip ? "#b7d5df" : "#61ccff"]} />
+      <fog
+        attach="fog"
+        args={isShip ? ["#b7d5df", 55, 155] : ["#ffecfa", 14, 52]}
+      />
       <hemisphereLight args={["#fff5fc", "#ffe1f6", 1.63]} />
       <directionalLight
         position={[9, 16, 8]}
@@ -68,7 +77,7 @@ function World({ loaded }: { loaded: () => void }) {
       </group>
       {page === "play" && (
         <Suspense fallback={null}>
-          <Battle />
+          <Battle world={map} />
         </Suspense>
       )}
     </>
@@ -84,7 +93,7 @@ function App() {
       <Canvas
         shadows
         dpr={[1, 1.5]}
-        camera={{ near: 0.025, far: 90 }}
+        camera={{ near: 0.025, far: 220 }}
         gl={{ toneMapping: T.NoToneMapping }}
       >
         <Suspense fallback={null}>

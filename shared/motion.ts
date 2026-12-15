@@ -1,5 +1,5 @@
 import R from "@dimforge/rapier3d-compat";
-import blocks from "./map.json";
+import { maps, type MapId } from "./maps";
 export const ready = R.init();
 export const dt = 1 / 60;
 export const controls = () => ({
@@ -34,8 +34,8 @@ export class Arena {
   shape = this.world.createCollider(
     R.ColliderDesc.capsule(0.52, 0.32).setSensor(true),
   );
-  constructor() {
-    for (const [x, z, w, d, h, y] of [...blocks, [0, 0, 46, 48, 1, -1]])
+  constructor(map: MapId = "town") {
+    for (const [x, z, w, d, h, y] of [...maps[map].blocks, maps[map].floor])
       this.world.createCollider(
         R.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(
           x,

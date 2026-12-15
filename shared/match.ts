@@ -1,5 +1,6 @@
 import { Arena, body, controls, eyeHeight, type Keys } from "./motion";
 import R from "@dimforge/rapier3d-compat";
+import { spawnPoint, type MapId } from "./maps";
 const damageScale = { head: 2, torso: 1, limb: 0.7 };
 // Local spheres relative to the feet: lateral, height, forward, radius, region.
 // Match the courier bind pose; stance scales height and yaw rotates forward.
@@ -67,9 +68,11 @@ export function fresh(
   team: number,
   index = 0,
   bot = false,
+  map: MapId = "town",
 ) {
   return {
     ...body([0, 4, -4, 12, -12][index], team ? -14 : 14),
+    ...spawnPoint(map, team, index),
     id,
     name,
     team,
@@ -98,6 +101,7 @@ export type Shot = {
   from: number[];
   to: number[];
   extraImpacts?: number[][];
+  surfaceImpacts?: { position: number[]; normal: number[] }[];
   hits: [string, number, boolean][];
 };
 export type Frame = {
@@ -107,7 +111,10 @@ export type Frame = {
   events: Shot[];
 };
 export class Match implements Frame {
-  arena = new Arena();
+  arena: Arena;
+  constructor(public map: MapId = "town") {
+    this.arena = new Arena(map);
+  }
   tick = 0;
   scores = [0, 0];
   players: Player[] = [];
@@ -144,8 +151,9 @@ export class Match implements Frame {
           d: p.d,
           a: p.a,
           target: p.target,
-          x: p.target ? p.x : [0, 4, -4, 12, -12][p.index],
-          z: p.target ? p.z : p.team ? -14 : 14,
+          ...(p.target
+            ? { x: p.x, z: p.z }
+            : spawnPoint(this.map, p.team, p.index)),
         });
         this.history.delete(p.id);
       }
@@ -246,13 +254,13 @@ export class Match implements Frame {
           z: (-right * sy - cy * forward) / length,
         };
       const ray = new R.Ray(o, dir);
-      let limit =
-        this.arena.world.castRay(
-          ray,
-          g.range,
-          true,
-          R.QueryFilterFlags.EXCLUDE_SENSORS,
-        )?.timeOfImpact ?? g.range;
+      const surface = this.arena.world.castRayAndGetNormal(
+        ray,
+        g.range,
+        true,
+        R.QueryFilterFlags.EXCLUDE_SENSORS,
+      );
+      let limit = surface?.timeOfImpact ?? g.range;
       let victim: Player | undefined;
       let multiplier = 1;
       for (const q of this.players) {
@@ -283,6 +291,11 @@ export class Match implements Frame {
         impact = [e.x, e.y, e.z];
       if (i === 0) event.to = impact;
       else (event.extraImpacts ??= []).push(impact);
+      if (!victim && surface && surface.timeOfImpact > 0)
+        (event.surfaceImpacts ??= []).push({
+          position: impact,
+          normal: [surface.normal.x, surface.normal.y, surface.normal.z],
+        });
       if (victim)
         hits.set(
           victim,
@@ -312,13 +325,17 @@ export class Match implements Frame {
   }
 }
 
-export function solo(range = false) {
-  const m = new Match();
-  m.add(fresh("me", "玩家", 0));
+export function solo(range = false, map: MapId = "town") {
+  const m = new Match(map);
+  m.add(fresh("me", "玩家", 0, 0, false, map));
   if (range) {
     for (const [i, x] of [0, -1.68, 2].entries()) {
       const target = m.add(fresh("t" + i, "练习靶 " + (i + 1), 1, i, true));
-      Object.assign(target, { target: true, x, z: [8, 10, 5][i] });
+      Object.assign(target, {
+        target: true,
+        x,
+        z: (map === "ship" ? [17, 19, 14] : [8, 10, 5])[i],
+      });
     }
   } else {
     for (const [i, name] of [
@@ -329,7 +346,7 @@ export function solo(range = false) {
       "泡泡",
     ].entries()) {
       const team = i < 2 ? 0 : 1;
-      m.add(fresh("b" + i, name, team, team ? i - 2 : i + 1, true));
+      m.add(fresh("b" + i, name, team, team ? i - 2 : i + 1, true, map));
     }
   }
   return m;

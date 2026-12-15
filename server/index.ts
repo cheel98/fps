@@ -4,6 +4,7 @@ import { WebSocket, WebSocketServer } from "ws";
 import { Match, fresh, duration, type Player } from "../shared/match";
 import { controls, ready, type Keys } from "../shared/motion";
 import type { Snapshot, Rank } from "../shared/net";
+import { isMapId, type MapId } from "../shared/maps";
 await ready;
 const rooms = new Map<string, Room>(),
   board: Rank[] = [];
@@ -23,7 +24,7 @@ type Peer = {
 };
 const peers = new Map<WebSocket, Peer>();
 class Room {
-  m = new Match();
+  m: Match;
   round = 1;
   empty = 0;
   ended = false;
@@ -31,7 +32,10 @@ class Room {
   constructor(
     public code: string,
     public quick: boolean,
-  ) {}
+    public map: MapId = "town",
+  ) {
+    this.m = new Match(map);
+  }
   seats() {
     return [
       ...humans(this.m),
@@ -58,6 +62,7 @@ class Room {
               team,
               i,
               true,
+              this.map,
             ),
           );
     }
@@ -69,17 +74,17 @@ class Room {
     const index = [0, 1, 2, 3, 4].find(
       (i) => !seats.some((p) => p.team === team && p.index === i),
     )!;
-    return fresh(randomUUID().slice(0, 12), name, team, index);
+    return fresh(randomUUID().slice(0, 12), name, team, index, false, this.map);
   }
   restart() {
     if (!this.ended) return;
     const old = this.m;
-    this.m = new Match();
+    this.m = new Match(this.map);
     this.round++;
     this.ended = false;
     this.saved.clear();
     for (const p of humans(old))
-      this.m.add(fresh(p.id, p.name, p.team, p.index));
+      this.m.add(fresh(p.id, p.name, p.team, p.index, false, this.map));
     old.arena.world.free();
     this.balance();
     for (const c of peers.values()) if (c.room === this) c.previous.clear();
@@ -163,6 +168,7 @@ class Room {
         }
         send(c.ws, {
           type: "frame",
+          map: this.map,
           tick: m.tick,
           round: this.round,
           waiting: this.waiting,
@@ -280,9 +286,11 @@ wss.on("connection", (ws) => {
     let r: Room | undefined;
     if (msg.mode === "join" || msg.mode === "resume") r = rooms.get(msg.code);
     else if (msg.mode === "quick" || msg.mode === "create") {
+      if (msg.map !== undefined && !isMapId(msg.map)) return fail("未知地图");
+      const map: MapId = msg.map ?? "town";
       if (msg.mode === "quick")
         r = [...rooms.values()].find(
-          (r) => r.quick && !r.ended && r.seats().length < 10,
+          (r) => r.quick && r.map === map && !r.ended && r.seats().length < 10,
         );
       if (!r) {
         if (rooms.size >= 64) return fail("房间已满");
@@ -290,7 +298,7 @@ wss.on("connection", (ws) => {
         do {
           code = randomBytes(3).toString("hex").toUpperCase();
         } while (rooms.has(code));
-        r = new Room(code, msg.mode === "quick");
+        r = new Room(code, msg.mode === "quick", map);
         rooms.set(code, r);
       }
     }

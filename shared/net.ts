@@ -1,6 +1,8 @@
 import type { Player, Shot } from "./match";
+import type { MapId } from "./maps";
 export type Snapshot = {
   type: "frame";
+  map: MapId;
   tick: number;
   scores: number[];
   events: Shot[];

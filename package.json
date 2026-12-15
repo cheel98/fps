@@ -9,6 +9,8 @@
     "test": "tsx --test tests/*.test.ts",
     "smoke": "node tests/browser.mjs",
     "test:net": "node tests/network.mjs",
+    "test:maps": "node tests/maps-network.mjs",
+    "test:ship": "node tests/ship.mjs",
     "test:duo": "node tests/duo.mjs",
     "test:cross": "node tests/cross.mjs",
     "test:perf": "node tests/perf.mjs",

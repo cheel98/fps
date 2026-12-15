@@ -20,21 +20,22 @@ import {
   lobby,
 } from "./game";
 import { duration, guns } from "../shared/match";
-import blocks from "../shared/map.json";
-const layout = blocks.map(([x, z, w, d], i) => (
-  <rect
-    key={i}
-    x={x - w / 2}
-    y={z - d / 2}
-    width={w}
-    height={d}
-    rx=".35"
-    fill="#998dc3"
-  />
-));
+import { maps } from "../shared/maps";
 function Radar() {
+  const map = maps[match.map];
+  const layout = map.blocks.map(([x, z, w, d], i) => (
+    <rect
+      key={i}
+      x={x - w / 2}
+      y={z - d / 2}
+      width={w}
+      height={d}
+      rx=".35"
+      fill="#998dc3"
+    />
+  ));
   return (
-    <svg className="radar" viewBox="-23 -24 46 48">
+    <svg className="radar" viewBox={map.radar}>
       {layout}
       {match.players
         .filter((p) => !p.dead && p !== me)
@@ -161,6 +162,7 @@ export function Hud() {
       {tick - feedback.spawn < 20 && <div className="spawn" />}
       <div className="map">
         <Radar />
+        <b>{maps[match.map].name}</b>
         <b>
           {range
             ? "固定靶训练"

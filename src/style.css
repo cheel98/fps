@@ -517,6 +517,64 @@ td:first-child {
   min-width: 316px;
   gap: 14px;
 }
+.map-picker {
+  padding: 10px 12px;
+  border-radius: 15px;
+  background: #21184ced;
+  display: grid;
+  gap: 8px;
+}
+.map-picker > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #d9d8ee;
+}
+.map-picker > div {
+  display: flex;
+  gap: 7px;
+}
+.map-picker button {
+  flex: 1;
+  padding: 7px 3px;
+  border: 2px solid transparent;
+  box-shadow: none;
+  border-radius: 9px;
+  font-size: 13px;
+  background: #ffffff18;
+  color: #e0dcf1;
+  gap: 4px;
+  white-space: nowrap;
+}
+.map-picker button.selected {
+  background: #ffdf58;
+  color: var(--ink);
+  border-color: #fff4a2;
+}
+.map-picker em {
+  font-style: normal;
+  font-size: 9px;
+  background: #258276;
+  color: white;
+  border-radius: 4px;
+  padding: 2px 3px;
+}
+.map-picker small {
+  font-size: 11px;
+  color: #c5c4e2;
+  font-weight: 400;
+}
+@media (max-height: 720px) and (min-aspect-ratio: 1/1) {
+  .lobby .title {
+    top: 20%;
+    font-size: 12vh;
+  }
+  .lobby .actions {
+    bottom: 6%;
+    gap: 9px;
+  }
+}
 .tools,
 .profile,
 .row,

@@ -8,12 +8,14 @@ import {
   type Shot,
 } from "../shared/match";
 import { create } from "zustand";
+import { isMapId, type MapId } from "../shared/maps";
 export const input = controls();
 export const ui = create(() => ({
   page: "home",
   locked: false,
   ready: false,
   range: false,
+  map: "town" as MapId,
   revision: 0,
 }));
 export let match: Match, me: Player;
@@ -31,6 +33,14 @@ export const effects: (Pick<Shot, "id" | "from" | "to"> & {
   tick: number;
   flash: boolean;
 })[] = [];
+export const bulletMarks: {
+  from: number[];
+  position: number[];
+  normal: number[];
+  tick: number;
+}[] = [];
+export const maxBulletMarks = 256;
+export const bulletMarkLifetime = 60 * 30;
 let acc = 0,
   audio: AudioContext | undefined,
   pressed = false;
@@ -74,7 +84,7 @@ export function start(range = false) {
   if (pending) return;
   leave();
   match?.arena.world.free();
-  match = solo(range);
+  match = solo(range, lobby.getState().map);
   me = match.players[0];
   me.name = lobby.getState().name;
   match.keys.set(me.id, input);
@@ -82,11 +92,12 @@ export function start(range = false) {
   Object.assign(input, controls());
   acc = 0;
   clearFeedback();
-  ui.setState({ page: "play", range });
+  ui.setState({ page: "play", range, map: match.map });
   lock();
 }
 function clearFeedback() {
   effects.length = 0;
+  bulletMarks.length = 0;
   feedback.feed = [];
   Object.assign(feedback, {
     hurt: -99,
@@ -109,6 +120,10 @@ function receive(event: Shot) {
   if (!by) return;
   const { id, from } = event;
   effects.push({ id, from, to: event.to, tick, flash: true });
+  for (const impact of event.surfaceImpacts ?? [])
+    bulletMarks.push({ ...impact, from, tick });
+  if (bulletMarks.length > maxBulletMarks)
+    bulletMarks.splice(0, bulletMarks.length - maxBulletMarks);
   for (const to of event.extraImpacts ?? [])
     effects.push({ id, from, to, tick, flash: false });
   if (by === me) feedback.shot = tick;
@@ -237,6 +252,7 @@ export const lobby = create(() => ({
   name: localStorage.nickname || "麻薯",
   sensitivity: Number(localStorage.sensitivity || 1),
   volume: Number(localStorage.volume ?? 0.6),
+  map: (isMapId(localStorage.map) ? localStorage.map : "town") as MapId,
 }));
 let socket: WebSocket,
   myId = "",
@@ -323,6 +339,7 @@ export function enter(mode: RequestMode, code = "") {
     mode,
     name: lobby.getState().name,
     code: code.trim().toUpperCase(),
+    map: lobby.getState().map,
   });
   lock();
 }
@@ -354,7 +371,7 @@ function applyFrame(f: Snapshot) {
   if (!local) return;
   if (first) {
     match?.arena.world.free();
-    match = new LiveMatch();
+    match = new LiveMatch(f.map);
     me = { ...local };
     reset();
     Object.assign(input, controls(), {
@@ -364,7 +381,8 @@ function applyFrame(f: Snapshot) {
     });
     clearFeedback();
     acc = 0;
-    ui.setState({ page: "play", range: false });
+    lobby.setState({ map: f.map });
+    ui.setState({ page: "play", range: false, map: f.map });
   }
   const wasDead = me.dead;
   match.tick = f.tick;
