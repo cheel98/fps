@@ -55,7 +55,7 @@ try {
   await snap("m416");
   await p.mouse.click(550, 340);
   await p.waitForFunction(() =>
-    document.querySelector(".ammo b")?.innerText.startsWith("7"),
+    document.querySelector(".ammo b")?.innerText.startsWith("29"),
   );
   await p.keyboard.press("Escape");
   await p.waitForSelector("article");

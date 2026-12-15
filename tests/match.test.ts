@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Match, fresh, duration, guns } from "../shared/match";
+import { Match, fresh, duration, guns, m4CloseRange } from "../shared/match";
 import { ready } from "../shared/motion";
 await ready;
 function setup() {
@@ -18,7 +18,8 @@ function setup() {
     },
   };
 }
-test("遮挡、弹药、换弹、击杀、三秒复活与结算", () => {
+test("遮挡、弹药、换弹、击杀、三秒复活与结算", (t) => {
+  t.mock.method(Math, "random", () => 0);
   const { m, p, q, k, step } = setup();
   k.fire = true;
   step(10);
@@ -70,7 +71,7 @@ test("跳跃、落地、墙壁与冲刺", () => {
   step(130);
   assert.ok(p.z < 18.3 && p.z > 18 && p.ground);
 });
-test("近距离多弹丸、远程单发", (t) => {
+test("M4 与 AWM 近距离单发击杀", (t) => {
   t.mock.method(Math, "random", () => 0);
   for (const slot of [1, 2]) {
     const { k, q, step } = setup();
@@ -108,12 +109,14 @@ test("spread varies impacts within each configured cone", () => {
     step(gun.interval + 1);
     assert.equal(m.events.length, 2);
     assert.notDeepEqual(m.events[0].to, m.events[1].to);
-    for (const { from, to, extraImpacts } of m.events) {
+    for (const [shot, { from, to, extraImpacts }] of m.events.entries()) {
       const points = [to, ...(extraImpacts ?? [])];
       assert.equal(new Set(points.map((p) => p.join())).size, gun.count);
       for (const [x, y, z] of points) {
         const offset = Math.hypot(x - from[0], y - from[1]);
-        assert.ok(offset <= (from[2] - z) * gun.spread + 1e-6);
+        assert.ok(
+          offset <= (from[2] - z) * (gun.spread + shot * gun.bloom) + 1e-6,
+        );
       }
     }
   }
@@ -122,7 +125,7 @@ test("spread varies impacts within each configured cone", () => {
 test("regional damage follows the nearest body part and facing", (t) => {
   t.mock.method(Math, "random", () => 0);
   for (const [x, height, yaw, damage] of [
-    [0, 1.49, 0, 44],
+    [0, 1.49, 0, 120],
     [0, 0.91, 0, 22],
     [0.28, 1.04, 0, 15],
     [0.16, 0.16, 0, 15],

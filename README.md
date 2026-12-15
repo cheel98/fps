@@ -61,7 +61,7 @@ python blender/bridge.py --build
 & 'D:\Program Files\Blender Foundation\Blender 5.3\blender.exe' -b --factory-startup --python-exit-code 1 -P blender/build.py
 ```
 
-仅重建新人物和三款枪械时，在命令后追加 `-- --models-only`。`cast.py` 生成外形，`rig.py` 绑定分段服装并生成七个基础动作。手臂保持持枪姿态；换弹为躯干示意动作。新模型源文件为 `blender/agent.blend`、`ak47.blend`、`m416.blend`、`awm.blend`，对应同名 GLB 已接入大厅和战斗。角色高约 1.67 米，红蓝队共用几何，命中体积已按新身形调整。M416 槽位目前仍沿用旧版霰弹玩法参数，本次只更换外观和名称。
+仅重建新人物和三款枪械时，在命令后追加 `-- --models-only`。`cast.py` 生成外形，`rig.py` 绑定分段服装并生成七个基础动作。手臂保持持枪姿态；换弹为躯干示意动作。新模型源文件为 `blender/agent.blend`、`ak47.blend`、`m416.blend`、`awm.blend`，对应同名 GLB 已接入大厅和战斗。角色高约 1.67 米，红蓝队共用几何，命中体积已按新身形调整。AK 连射和移动时散布增大，停火后恢复；M4 的两种散布均低于 AK。AK 爆头造成 120 点伤害，可击杀满甲目标。M416 改为 30 发自动步枪、单发弹道，10 米内任意部位造成 120 点伤害，10 米外固定 80 点伤害（护甲优先吸收）。
 
 模型预览见 [docs/models.jpg](docs/models.jpg)。运行 Blender 脚本 `blender/preview.py` 会重新导入 GLB、检查权重和动作，并把几何报告与各模型预览写入 `.test-artifacts/`；再用系统 Python 运行 `blender/compose_preview.py`（需要 Pillow）生成预览总图。
 

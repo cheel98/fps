@@ -35,19 +35,23 @@ export const guns = [
     count: 1,
     range: 48,
     spread: 0.018,
+    bloom: 0.007,
+    moveSpread: 0.045,
     kick: 0.023,
   },
   {
     id: "m416",
     name: "M416",
-    damage: 17,
-    interval: 43,
-    cap: 8,
+    damage: 80,
+    interval: 5,
+    cap: 30,
     reload: 117,
-    count: 9,
-    range: 13,
-    spread: 0.107,
-    kick: 0.083,
+    count: 1,
+    range: 48,
+    spread: 0.01,
+    bloom: 0.003,
+    moveSpread: 0.025,
+    kick: 0.018,
   },
   {
     id: "awm",
@@ -59,10 +63,13 @@ export const guns = [
     count: 1,
     range: 65,
     spread: 0.002,
+    bloom: 0,
+    moveSpread: 0,
     kick: 0.11,
   },
 ];
 export const duration = 18000;
+export const m4CloseRange = 10;
 export function fresh(
   id: string,
   name: string,
@@ -127,6 +134,7 @@ export class Match implements Frame {
   >();
   assist = new Map<string, Map<string, number>>();
   lag = new Map<string, number>();
+  bursts = new Map<string, { slot: number; tick: number; heat: number }>();
   routes = new Map<
     string,
     { until: number; points: { x: number; z: number }[] }
@@ -141,6 +149,7 @@ export class Match implements Frame {
     this.keys.delete(id);
     this.history.delete(id);
     this.lag.delete(id);
+    this.bursts.delete(id);
     this.routes.delete(id);
     this.assist.delete(id);
     for (const a of this.assist.values()) a.delete(id);
@@ -162,6 +171,7 @@ export class Match implements Frame {
             : spawnPoint(this.map, p.team, p.index)),
         });
         this.history.delete(p.id);
+        this.bursts.delete(p.id);
         this.routes.delete(p.id);
       }
       if (p.bot && !p.target) this.think(p, k);
@@ -178,6 +188,7 @@ export class Match implements Frame {
       if (p.dead) continue;
       const k = this.keys.get(p.id)!;
       if (k.slot !== p.slot) {
+        this.bursts.delete(p.id);
         p.slot = k.slot;
         p.reload = 0;
       }
@@ -194,8 +205,10 @@ export class Match implements Frame {
         !p.reload &&
         p.ammo[i] < g.cap &&
         p.reserve[i]
-      )
+      ) {
         p.reload = this.tick + g.reload;
+        this.bursts.delete(p.id);
+      }
       if (k.fire && p.next <= this.tick && !p.reload && p.ammo[i])
         this.shoot(p);
     }
@@ -255,6 +268,23 @@ export class Match implements Frame {
   }
   shoot(p: Player) {
     const g = guns[p.slot];
+    const previous = this.bursts.get(p.id);
+    // Eight shots reach maximum bloom; pauses recover one step per four ticks.
+    const heat =
+      previous?.slot === p.slot
+        ? Math.max(
+            0,
+            previous.heat -
+              Math.max(0, this.tick - previous.tick - g.interval - 1) / 4,
+          )
+        : 0;
+    const speed = Math.min(1, Math.hypot(p.vx, p.vz) / 7);
+    const spread = g.spread + heat * g.bloom + speed * g.moveSpread;
+    this.bursts.set(p.id, {
+      slot: p.slot,
+      tick: this.tick,
+      heat: Math.min(8, heat + 1),
+    });
     p.ammo[p.slot]--;
     p.next = this.tick + g.interval;
     const o = { x: p.x, y: p.y + eyeHeight(p), z: p.z };
@@ -273,7 +303,7 @@ export class Match implements Frame {
     for (let i = 0; i < g.count; i++) {
       // Sample a disk in the view plane. Spread is its radius at unit distance.
       const angle = Math.random() * 2 * Math.PI,
-        radius = Math.sqrt(Math.random()) * g.spread,
+        radius = Math.sqrt(Math.random()) * spread,
         right = radius * Math.cos(angle),
         up = radius * Math.sin(angle),
         forward = cp - up * sp,
@@ -329,7 +359,14 @@ export class Match implements Frame {
       if (victim)
         hits.set(
           victim,
-          (hits.get(victim) || 0) + Math.round(g.damage * multiplier),
+          (hits.get(victim) || 0) +
+            (g.id === "m416"
+              ? Math.hypot(victim.x - p.x, victim.z - p.z) <= m4CloseRange
+                ? 120
+                : g.damage
+              : g.id === "ak47" && multiplier === damageScale.head
+                ? 120
+                : Math.round(g.damage * multiplier)),
         );
     }
     for (const [q, dmg] of hits) {
